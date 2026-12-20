@@ -3045,7 +3045,9 @@ export interface components {
             /** Format: date-time */
             timestamp: string;
             actor: components["schemas"]["TimelineActorResponse"] | null;
-            details: Record<string, never>;
+            details: {
+                [key: string]: unknown;
+            };
         };
         ProjectTimelineResponse: {
             projectId: number;
@@ -3938,11 +3940,8 @@ export interface components {
             createdAt: string;
         };
         UpdateUserRoleDto: {
-            /**
-             * @description Full set of roles to assign. Superadmin cannot be assigned here.
-             * @enum {array}
-             */
-            roles: "user" | "admin" | "reviewer" | "event_viewer";
+            /** @description Full set of roles to assign. Superadmin cannot be assigned here. */
+            roles: ("user" | "admin" | "reviewer" | "event_viewer")[];
         };
         UpdateUserRoleResponse: {
             userId: number;
@@ -5136,9 +5135,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": Record<string, never>;
-                };
+                content?: never;
             };
         };
     };
@@ -5155,9 +5152,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": Record<string, never>;
-                };
+                content?: never;
             };
         };
     };
@@ -5178,14 +5173,6 @@ export interface operations {
                     "application/json": components["schemas"]["LogoutResponse"];
                 };
             };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogoutResponse"];
-                };
-            };
         };
     };
     AuthController_completeOnboarding: {
@@ -5198,14 +5185,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompleteOnboardingResponse"];
-                };
-            };
-            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5314,14 +5293,6 @@ export interface operations {
                     "application/json": components["schemas"]["AuthUrlResponse"];
                 };
             };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuthUrlResponse"];
-                };
-            };
         };
     };
     SlackInteractivityController_handle: {
@@ -5398,14 +5369,6 @@ export interface operations {
                     "application/json": components["schemas"]["StreakRefreshResponse"];
                 };
             };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StreakRefreshResponse"];
-                };
-            };
         };
     };
     ProjectsAuthController_getUserProjects: {
@@ -5448,14 +5411,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreateProjectResponse"];
-                };
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
                 };
             };
         };
@@ -5552,14 +5507,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
             };
         };
     };
@@ -5748,14 +5695,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HackatimeUnlinkResponse"];
-                };
-            };
-            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6896,12 +6835,6 @@ export interface operations {
                     "application/json": components["schemas"]["WhitelistUserResponse"][];
                 };
             };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     AdminController_removeFromSubmissionWhitelist: {
@@ -6987,12 +6920,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WhitelistUserResponse"][];
                 };
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -7296,8 +7223,8 @@ export interface operations {
     };
     ReviewerController_getUserHoursDistribution: {
         parameters: {
-            query: {
-                event: string;
+            query?: {
+                event?: string;
             };
             header?: never;
             path?: never;
@@ -7416,12 +7343,6 @@ export interface operations {
                     "application/json": components["schemas"]["ClaimResultResponse"];
                 };
             };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     ReviewerController_releaseClaim: {
@@ -7461,12 +7382,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ClaimResultResponse"];
                 };
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -7517,12 +7432,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     ReviewerController_quickApproveSubmission: {
@@ -7548,12 +7457,6 @@ export interface operations {
                     "application/json": components["schemas"]["ReviewResultResponse"];
                 };
             };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     ReviewerController_sendToAdmin: {
@@ -7578,12 +7481,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SendToAdminResultResponse"];
                 };
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

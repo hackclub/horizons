@@ -166,13 +166,19 @@ export class ReviewerController {
 
   /** Send a preview Slack DM to the reviewer to preview the message (e.g. their username shows up, double-checking Slack formatting). */
   @Post('submissions/:id/preview-slack-message')
-  @ApiOkResponse({ description: 'Preview Slack DM sent to the requesting reviewer' })
+  @ApiOkResponse({
+    description: 'Preview Slack DM sent to the requesting reviewer',
+  })
   async previewSlackMessage(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: PreviewSlackMessageDto,
     @Req() req: Request,
   ) {
-    return this.reviewerService.sendPreviewSlackMessage(id, req.user.userId, dto);
+    return this.reviewerService.sendPreviewSlackMessage(
+      id,
+      req.user.userId,
+      dto,
+    );
   }
 
   /** Quick-approve a submission using hackatime hours */

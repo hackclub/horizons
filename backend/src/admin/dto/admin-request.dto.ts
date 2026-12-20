@@ -149,7 +149,8 @@ export class PermRejectProjectDto {
   reason: string;
 
   @ApiPropertyOptional({
-    description: 'Internal-only note for future admin context. Not shown to the user.',
+    description:
+      'Internal-only note for future admin context. Not shown to the user.',
     maxLength: 1000,
   })
   @IsOptional()

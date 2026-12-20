@@ -1,8 +1,8 @@
 <script lang="ts">
-	import texture from '$lib/assets/texture.png'
+	import texture from '#lib/assets/texture.png'
 	import './layout.css';
 	import { onMount } from 'svelte';
-	import { bordersHidden, onlyBorder } from '$lib/store/settingsCache';
+	import { bordersHidden, onlyBorder } from '#lib/store/settingsCache.ts';
 
 	let { children } = $props();
 

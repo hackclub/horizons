@@ -47,16 +47,24 @@ export class ReviewerPayoutSummaryResponse {
   @ApiProperty()
   boostedRateEnabled: boolean;
 
-  @ApiProperty({ description: 'Total reviews performed before the rate cutoff.' })
+  @ApiProperty({
+    description: 'Total reviews performed before the rate cutoff.',
+  })
   reviewsBeforeCutoff: number;
 
-  @ApiProperty({ description: 'Total reviews performed on/after the rate cutoff.' })
+  @ApiProperty({
+    description: 'Total reviews performed on/after the rate cutoff.',
+  })
   reviewsAfterCutoff: number;
 
-  @ApiProperty({ description: 'Pre-cutoff reviews not yet counted in a payout.' })
+  @ApiProperty({
+    description: 'Pre-cutoff reviews not yet counted in a payout.',
+  })
   unpaidBefore: number;
 
-  @ApiProperty({ description: 'Post-cutoff reviews not yet counted in a payout.' })
+  @ApiProperty({
+    description: 'Post-cutoff reviews not yet counted in a payout.',
+  })
   unpaidAfter: number;
 
   @ApiProperty({
@@ -82,7 +90,9 @@ export class ReviewerPayoutListResponse {
   @ApiProperty({ type: [ReviewerPayoutSummaryResponse] })
   reviewers: ReviewerPayoutSummaryResponse[];
 
-  @ApiProperty({ description: 'Rate cutoff instant (July 13 2026, 00:00 US Eastern).' })
+  @ApiProperty({
+    description: 'Rate cutoff instant (July 13 2026, 00:00 US Eastern).',
+  })
   rateCutoff: Date;
 }
 
@@ -110,13 +120,17 @@ export class ReviewerPayoutHistoryEntryResponse {
   @ApiProperty()
   reviewsCountedAfter: number;
 
-  @ApiProperty({ description: 'Whether the boosted 1h/5 rate was active for this payout.' })
+  @ApiProperty({
+    description: 'Whether the boosted 1h/5 rate was active for this payout.',
+  })
   boostedRateApplied: boolean;
 
   @ApiProperty()
   transactionId: number;
 
-  @ApiProperty({ description: 'True when the backing transaction was refunded.' })
+  @ApiProperty({
+    description: 'True when the backing transaction was refunded.',
+  })
   refunded: boolean;
 
   @ApiProperty()

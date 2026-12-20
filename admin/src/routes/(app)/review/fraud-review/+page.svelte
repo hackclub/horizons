@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { api } from '$lib/api';
-	import { ensureUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
-	import { toast } from '$lib/toastStore';
+	import { resolve } from '$app/paths';
+	import { api } from '#lib/api/index.ts';
+	import { ensureUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
+	import { toast } from '#lib/toastStore.ts';
 
 	// Locally-typed to keep this file resilient to schema regen ordering. After
-	// `pnpm --filter admin generate:api` you can switch to
+	// `bun --filter admin generate:api` you can switch to
 	// components['schemas']['FraudReviewQueueItemResponse'].
 	type FraudReviewItem = {
 		projectId: number;
@@ -74,7 +74,7 @@
 	onMount(async () => {
 		const me = await ensureUser();
 		if (me && !hasRole(me.roles, 'admin')) {
-			window.location.href = `${base}/review`;
+			window.location.href = resolve(`review`);
 			return;
 		}
 		try {
@@ -109,11 +109,8 @@
 	function matchesSearch(p: FraudReviewItem): boolean {
 		const q = search.toLowerCase().trim();
 		if (!q) return true;
-		return (
-			p.projectTitle.toLowerCase().includes(q) ||
-			userLabel(p.user).toLowerCase().includes(q) ||
-			p.user.email.toLowerCase().includes(q)
-		);
+
+		return p.projectTitle.toLowerCase().includes(q) || userLabel(p.user).toLowerCase().includes(q) || p.user.email.toLowerCase().includes(q);
 	}
 
 	let pending = $derived(data?.pendingPermReject.filter(matchesSearch) ?? []);
@@ -174,14 +171,14 @@
 			const { data: res, error: err } = await (api as any).POST(
 				'/api/admin/fraud-review/{projectId}/perm-reject',
 				{
-					params: { path: { projectId: modalProject.projectId } },
-					body: {
-						reason,
-						sendEmail: modalSendEmail,
-						...(internalNote ? { internalNote } : {}),
-					},
-				},
-			);
+				params: { path: { projectId: modalProject.projectId } },
+				body: {
+					reason,
+					sendEmail: modalSendEmail,
+					...internalNote ? { internalNote } : {}
+				}
+			});
+
 			if (err) {
 				toast.error('Failed to perm-reject. Try again.');
 				return;
@@ -215,7 +212,7 @@
 	>
 		<div class="flex items-center gap-3">
 			<a
-				href="{base}/review"
+				href="{resolve('')}/review"
 				class="text-[13px] text-rv-dim no-underline hover:text-rv-text"
 			>
 				← Back to review
@@ -255,7 +252,7 @@
 						'pending'
 							? 'border-rv-accent bg-rv-surface text-rv-text'
 							: 'border-rv-border bg-rv-surface2 text-rv-dim hover:text-rv-text'}"
-						onclick={() => (activeTab = 'pending')}
+						onclick={() => activeTab = 'pending'}
 					>
 						Pending perm-reject
 						<span class="ml-1 text-rv-dim">({pending.length})</span>
@@ -265,7 +262,7 @@
 						'rejected'
 							? 'border-rv-accent bg-rv-surface text-rv-text'
 							: 'border-rv-border bg-rv-surface2 text-rv-dim hover:text-rv-text'}"
-						onclick={() => (activeTab = 'rejected')}
+						onclick={() => activeTab = 'rejected'}
 					>
 						Already perm-rejected
 						<span class="ml-1 text-rv-dim">({rejected.length})</span>
@@ -394,7 +391,7 @@
 
 								<div class="mt-1 flex flex-wrap items-center gap-2">
 									<a
-										href="{base}/review/{p.projectId}"
+										href="{resolve('')}/review/{p.projectId}"
 										class="rounded-md border border-rv-border bg-rv-surface2 px-3 py-1.5 text-[12px] text-rv-dim no-underline hover:border-rv-accent hover:text-rv-text"
 									>
 										View project
@@ -408,7 +405,7 @@
 										</button>
 									{:else}
 										<a
-											href="{base}/projects/{p.projectId}"
+											href="{resolve('')}/projects/{p.projectId}"
 											class="rounded-md border border-rv-border bg-rv-surface2 px-3 py-1.5 text-[12px] text-rv-dim no-underline hover:border-rv-accent hover:text-rv-text"
 										>
 											Edit metadata to undo →

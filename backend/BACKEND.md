@@ -1,6 +1,6 @@
 # Backend
 
-NestJS 11 API server for Horizons. Manages authentication, projects, submissions, reviews, the shop, and integrations with Hack Club Auth, Hackatime, Airtable, Slack, and GitHub.
+NestJS 12 API server for Horizons. Manages authentication, projects, submissions, reviews, the shop, and integrations with Hack Club Auth, Hackatime, Airtable, Slack, and GitHub.
 
 ## Directory Structure
 

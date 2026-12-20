@@ -67,7 +67,7 @@ export class UploadsService {
       throw new InternalServerErrorException('Failed to upload image');
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as { url: string };
     return { url: data.url };
   }
 }

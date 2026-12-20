@@ -95,7 +95,9 @@ export class FraudReviewService {
 
     if (!response.ok && response.status !== 200) {
       const body = JSON.stringify(data);
-      this.logger.error(`Fraud review submit failed (${response.status}): ${body}`);
+      this.logger.error(
+        `Fraud review submit failed (${response.status}): ${body}`,
+      );
       // Throw so submitAndPersist's catch records a fraud_enqueue_failed audit
       // entry with the upstream reason. Returning null here would silently drop
       // the project into "Not submitted" state with no recorded explanation.
@@ -257,6 +259,7 @@ export class FraudReviewService {
               adminId: SYSTEM_ACTOR_ID,
               action: AUDIT_ACTIONS.fraudEnqueueFailed,
               changes: {
+                // oxlint-disable-next-line typescript/no-base-to-string -- non-Error throwables are logged as-is
                 error: error instanceof Error ? error.message : String(error),
               },
             },

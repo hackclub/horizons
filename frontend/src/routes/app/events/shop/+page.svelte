@@ -2,14 +2,14 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import BackButton from '$lib/components/BackButton.svelte';
-	import { createGridNav } from '$lib/nav/wasd.svelte';
-	import { EXIT_DURATION } from '$lib';
-	import { api } from '$lib/api';
-	import { getCachedPinnedEvent } from '$lib/store/pinnedEventCache';
-	import yaml from 'js-yaml';
-	import type { EventConfig } from '$lib/events/types';
-	import eventsRaw from '$lib/events/events.yaml?raw';
+	import BackButton from '#lib/components/BackButton.svelte';
+	import { createGridNav } from '#lib/nav/wasd.svelte.ts';
+	import { EXIT_DURATION } from '#lib';
+	import { api } from '#lib/api/index.ts';
+	import { getCachedPinnedEvent } from '#lib/store/pinnedEventCache.ts';
+	import * as yaml from 'js-yaml';
+	import type { EventConfig } from '#lib/events/types.ts';
+	import eventsRaw from '#lib/events/events.yaml?raw';
 
 	const eventsMap = yaml.load(eventsRaw) as Record<string, EventConfig>;
 

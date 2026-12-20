@@ -15,10 +15,10 @@
 	import GitHubPanel from './components/GitHubPanel.svelte';
 	import ReviewChecklist from './components/ReviewChecklist.svelte';
 	import ProjectGallery from './components/ProjectGallery.svelte';
-	import { api, type components } from '$lib/api';
-	import { ensureUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
-	import { getQueue } from '$lib/reviewCache';
+	import { api, type components } from '#lib/api/index.ts';
+	import { ensureUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
+	import { getQueue } from '#lib/reviewCache.ts';
 
 	type QueueItem = components['schemas']['QueueItemResponse'];
 	type SubmissionDetail = components['schemas']['SubmissionDetailResponse'];

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { TextField, Checkbox } from '$lib/components';
+	import { browser } from '$app/env';
+	import { TextField, Checkbox } from '#lib/components/index.ts';
 	import { marked } from 'marked';
 	import DOMPurify from 'dompurify';
 

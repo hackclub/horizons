@@ -42,7 +42,7 @@ export class SlackInteractivityController {
 
     let payload: SlackInteractivityPayload;
     try {
-      payload = JSON.parse(raw);
+      payload = JSON.parse(raw) as SlackInteractivityPayload;
     } catch {
       throw new BadRequestException('Invalid payload JSON');
     }

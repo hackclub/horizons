@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { api } from '$lib/api';
-	import { TextField } from '$lib/components';
+	import { api } from '#lib/api/index.ts';
+	import { TextField } from '#lib/components/index.ts';
 
 	interface AdminAnnouncement {
 		announcementId: number;
@@ -48,7 +48,7 @@
 		<div class="flex items-center justify-between gap-4">
 			<h1 class="text-2xl font-semibold text-ds-text">Announcements</h1>
 			<a
-				href="{base}/announcements/new"
+				href="{resolve('')}/announcements/new"
 				class="rounded-lg border border-ds-border bg-ds-surface px-3 py-1.5 text-sm font-medium text-ds-text shadow-(--color-ds-shadow) hover:border-ds-text-secondary"
 			>
 				+ New Announcement
@@ -65,7 +65,7 @@
 			<div class="space-y-3">
 				{#each filtered as a (a.announcementId)}
 					<a
-						href="{base}/announcements/{a.announcementId}"
+						href="{resolve('')}/announcements/{a.announcementId}"
 						class="block rounded-lg border border-ds-border bg-ds-surface2 p-3 shadow-(--color-ds-shadow) transition-colors hover:border-ds-text-secondary"
 					>
 						<div class="flex items-start justify-between gap-4">

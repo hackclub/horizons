@@ -23,7 +23,7 @@ function delay(ms: number) {
  * Integration tests for the Joe fraud-review API.
  * These hit the real API — run manually, not in CI.
  *
- * Usage: pnpm --filter backend jest fraud-review.integration --runInBand
+ * Usage: bun run --cwd backend test fraud-review.integration --runInBand
  */
 describe('Fraud Review API (integration)', () => {
   let joeProjectId: string;

@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Announcement } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma.service';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dto/update-announcement.dto';
@@ -109,7 +110,10 @@ export class AnnouncementsService {
       showOnOpen: a.showOnOpen,
       showAsTag: a.showAsTag,
       createdAt: a.createdAt,
-      events: a.eventSlugs.map((slug) => ({ slug, title: titleMap[slug] ?? slug })),
+      events: a.eventSlugs.map((slug) => ({
+        slug,
+        title: titleMap[slug] ?? slug,
+      })),
       isRead: a.reads.length > 0,
     }));
   }
@@ -139,7 +143,7 @@ export class AnnouncementsService {
     return Object.fromEntries(events.map((e) => [e.slug, e.title]));
   }
 
-  private toAdminResponse(a: any) {
+  private toAdminResponse(a: Announcement) {
     return {
       announcementId: a.announcementId,
       title: a.title,

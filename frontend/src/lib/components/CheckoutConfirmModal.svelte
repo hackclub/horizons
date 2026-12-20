@@ -2,9 +2,9 @@
 	import { onMount } from 'svelte';
 	import { fade, scale } from 'svelte/transition';
 	import { backOut, cubicOut } from 'svelte/easing';
-	import { reduceAnimations } from '$lib/store/settingsCache';
-	import { api } from '$lib/api';
-	import type { components } from '$lib/api/schema';
+	import { reduceAnimations } from '#lib/store/settingsCache.ts';
+	import { api } from '#lib/api/index.ts';
+	import type { components } from '#lib/api/index.ts';
 
 	type ShippingAddress = components['schemas']['ShippingAddressResponse'];
 

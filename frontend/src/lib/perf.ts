@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { perfMode, type PerfMode } from '$lib/store/settingsCache';
+import { perfMode, type PerfMode } from '#lib/store/settingsCache.ts';
 
 /**
  * Polling-interval multiplier per performance mode. High/Ultra stretch every

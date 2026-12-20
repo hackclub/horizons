@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { api, type components } from '$lib/api';
-	import { ensureUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
-	import { getEvents, getPriorityQueue } from '$lib/reviewCache';
-	import { Skeleton, Highlight } from '$lib/components';
-	import { matchesScopedQuery } from '$lib/search';
-	import { mostUpcomingEventSlug } from '$lib/events';
-	import { LayoutGrid, List, ExternalLink } from 'lucide-svelte';
+	import { resolve } from '$app/paths';
+	import { api, type components } from '#lib/api/index.ts';
+	import { ensureUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
+	import { getEvents, getPriorityQueue } from '#lib/reviewCache.ts';
+	import { Skeleton, Highlight } from '#lib/components/index.ts';
+	import { matchesScopedQuery } from '#lib/search.ts';
+	import { mostUpcomingEventSlug } from '#lib/events.ts';
+	import { LayoutGrid, List, ExternalLink } from '@lucide/svelte';
 
 	type FraudGalleryItem = components['schemas']['FraudGalleryItemResponse'];
 	type EventResponse = components['schemas']['EventResponse'];
@@ -200,7 +200,7 @@
 	onMount(async () => {
 		const me = await ensureUser();
 		if (me && !hasRole(me.roles, 'admin')) {
-			window.location.href = `${base}/review`;
+			window.location.href = resolve(`review`);
 			return;
 		}
 		try {
@@ -242,7 +242,7 @@
 	$effect(() => {
 		const q = searchQuery;
 		if (q === appliedSearch) return;
-		const timer = setTimeout(() => (appliedSearch = q), 200);
+		const timer = setTimeout(() => appliedSearch = q, 200);
 		return () => clearTimeout(timer);
 	});
 
@@ -260,13 +260,9 @@
 	}
 
 	function matchesFilters(item: FraudGalleryItem): boolean {
-		const matchesEvent =
-			selectedEvents.size === 0 ||
-			selectedEvents.has(item.user.eventSlug ?? NO_EVENT_SENTINEL);
-		return (
-			matchesEvent &&
-			matchesScopedQuery(searchFields(item), searchField, appliedSearch)
-		);
+		const matchesEvent = selectedEvents.size === 0 || selectedEvents.has(item.user.eventSlug ?? NO_EVENT_SENTINEL);
+
+		return matchesEvent && matchesScopedQuery(searchFields(item), searchField, appliedSearch);
 	}
 
 	function matchesFraudFilter(joeFraudPassed: boolean | null): boolean {
@@ -313,17 +309,17 @@
 					(!priorityQueueFilter || priorityQueue.has(item.projectId)),
 			)
 			.sort((a, b) => {
-				if (sortOrder === 'most-hours' || sortOrder === 'least-hours') {
-					const aH = a.nowHackatimeHours;
-					const bH = b.nowHackatimeHours;
-					if (aH == null && bH == null) return 0;
-					if (aH == null) return 1;
-					if (bH == null) return -1;
-					return sortOrder === 'most-hours' ? bH - aH : aH - bH;
-				}
-				const aT = waitTime(a);
-				const bT = waitTime(b);
-				return sortOrder === 'longest-wait' ? aT - bT : bT - aT;
+		if (sortOrder === 'most-hours' || sortOrder === 'least-hours') {
+			const aH = a.nowHackatimeHours;
+			const bH = b.nowHackatimeHours;
+			if (aH == null && bH == null) return 0;
+			if (aH == null) return 1;
+			if (bH == null) return -1;
+			return sortOrder === 'most-hours' ? bH - aH : aH - bH;
+		}
+		const aT = waitTime(a);
+		const bT = waitTime(b);
+		return sortOrder === 'longest-wait' ? aT - bT : bT - aT;
 			}),
 	);
 
@@ -357,7 +353,7 @@
 	>
 		<div class="flex items-center gap-3">
 			<a
-				href="{base}/review"
+				href="{resolve('')}/review"
 				class="text-[13px] text-rv-dim no-underline hover:text-rv-text"
 			>
 				← Back to review
@@ -376,19 +372,19 @@
 				</p>
 			{/if}
 			<a
-				href="{base}/review/stats"
+				href="{resolve('')}/review/stats"
 				class="inline-block cursor-pointer rounded-md border border-rv-border bg-rv-surface2 px-3.5 py-1.5 font-inherit text-[12px] text-rv-dim no-underline transition-all duration-150 hover:border-rv-accent hover:text-rv-text"
 			>
 				Stats
 			</a>
 			<a
-				href="{base}/review/fraud-queue"
+				href="{resolve('')}/review/fraud-queue"
 				class="inline-block cursor-pointer rounded-md border border-rv-border bg-rv-surface2 px-3.5 py-1.5 font-inherit text-[12px] text-rv-dim no-underline transition-all duration-150 hover:border-rv-accent hover:text-rv-text"
 			>
 				Fraud Queue
 			</a>
 			<a
-				href="{base}/review/fraud-review"
+				href="{resolve('')}/review/fraud-review"
 				class="inline-block cursor-pointer rounded-md border border-rv-border bg-rv-surface2 px-3.5 py-1.5 font-inherit text-[12px] text-rv-dim no-underline transition-all duration-150 hover:border-rv-accent hover:text-rv-text"
 			>
 				Fraud Review
@@ -446,10 +442,8 @@
 				{#if selectedEvents.size > 0}
 					<button
 						class="cursor-pointer rounded-[20px] border border-rv-border bg-transparent px-3.5 py-1.5 font-inherit text-[12px] text-rv-dim underline hover:text-rv-text"
-						onclick={() => (selectedEvents = new Set())}
-					>
-						Clear event filter
-					</button>
+						onclick={() => selectedEvents = new Set()}
+					>Clear event filter</button>
 				{/if}
 			</div>
 		{/if}
@@ -469,16 +463,20 @@
 
 				<div class="flex shrink-0 select-none items-center rounded-lg border border-rv-border bg-rv-surface2 p-0.5">
 					<button
-						class="cursor-pointer rounded-md p-1 transition-all duration-150 {viewMode === 'grid' ? 'border border-rv-border/30 bg-rv-surface text-rv-accent' : 'border border-transparent text-rv-dim hover:text-rv-text'}"
-						onclick={() => (viewMode = 'grid')}
+						class="cursor-pointer rounded-md p-1 transition-all duration-150 {viewMode === 'grid'
+							? 'border border-rv-border/30 bg-rv-surface text-rv-accent'
+							: 'border border-transparent text-rv-dim hover:text-rv-text'}"
+						onclick={() => viewMode = 'grid'}
 						title="Grid View"
 						aria-label="Grid View"
 					>
 						<LayoutGrid class="h-4 w-4" />
 					</button>
 					<button
-						class="cursor-pointer rounded-md p-1 transition-all duration-150 {viewMode === 'list' ? 'border border-rv-border/30 bg-rv-surface text-rv-accent' : 'border border-transparent text-rv-dim hover:text-rv-text'}"
-						onclick={() => (viewMode = 'list')}
+						class="cursor-pointer rounded-md p-1 transition-all duration-150 {viewMode === 'list'
+							? 'border border-rv-border/30 bg-rv-surface text-rv-accent'
+							: 'border border-transparent text-rv-dim hover:text-rv-text'}"
+						onclick={() => viewMode = 'list'}
 						title="List View"
 						aria-label="List View"
 					>
@@ -491,17 +489,19 @@
 				<span class="text-[11px] text-rv-dim">Sort</span>
 				{#each [['longest-wait', 'Longest wait'], ['shortest-wait', 'Shortest wait'], ['most-hours', 'Most hours'], ['least-hours', 'Least hours']] as [value, label]}
 					<button
-						class="cursor-pointer rounded-[20px] border px-3.5 py-1.5 font-inherit text-[12px] transition-all duration-150 {sortOrder === value ? 'border-rv-accent bg-rv-tag-bg text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-						onclick={() => (sortOrder = value as SortOrder)}
-					>
-						{label}
-					</button>
+						class="cursor-pointer rounded-[20px] border px-3.5 py-1.5 font-inherit text-[12px] transition-all duration-150 {sortOrder === value
+							? 'border-rv-accent bg-rv-tag-bg text-rv-accent'
+							: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+						onclick={() => sortOrder = value as SortOrder}
+					>{label}</button>
 				{/each}
 
 				<span class="ml-3 text-[11px] text-rv-dim">Priority</span>
 				<button
-					class="cursor-pointer rounded-[20px] border px-3.5 py-1.5 font-inherit text-[12px] transition-all duration-150 {priorityQueueFilter ? 'border-rv-accent bg-rv-tag-bg text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (priorityQueueFilter = !priorityQueueFilter)}
+					class="cursor-pointer rounded-[20px] border px-3.5 py-1.5 font-inherit text-[12px] transition-all duration-150 {priorityQueueFilter
+						? 'border-rv-accent bg-rv-tag-bg text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => priorityQueueFilter = !priorityQueueFilter}
 					title="Show only projects in the priority-review queue"
 				>
 					Priority queue{priorityQueue.size > 0 ? ` (${priorityQueue.size})` : ''}
@@ -510,11 +510,11 @@
 				<span class="ml-3 text-[11px] text-rv-dim">Fraud</span>
 				{#each [['all', 'All'], ['reviewed', 'Reviewed'], ['unreviewed', 'Unreviewed']] as [value, label]}
 					<button
-						class="cursor-pointer rounded-[20px] border px-3.5 py-1.5 font-inherit text-[12px] transition-all duration-150 {fraudFilter === value ? 'border-rv-accent bg-rv-tag-bg text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-						onclick={() => (fraudFilter = value as FraudFilter)}
-					>
-						{label}
-					</button>
+						class="cursor-pointer rounded-[20px] border px-3.5 py-1.5 font-inherit text-[12px] transition-all duration-150 {fraudFilter === value
+							? 'border-rv-accent bg-rv-tag-bg text-rv-accent'
+							: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+						onclick={() => fraudFilter = value as FraudFilter}
+					>{label}</button>
 				{/each}
 
 				<span class="ml-3 text-[11px] text-rv-dim">Project</span>
@@ -530,13 +530,11 @@
 				<span class="ml-3 text-[11px] text-rv-dim">Ticket</span>
 				{#each [['bought', 'Bought'], ['not-bought', "Hasn't bought"], ['can-buy-if-approved', 'Can buy if approved']] as [value, label]}
 					<button
-						class="cursor-pointer rounded-[20px] border px-3.5 py-1.5 font-inherit text-[12px] transition-all duration-150 {ticketFilter === value ? 'border-rv-accent bg-rv-tag-bg text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-						onclick={() =>
-							(ticketFilter =
-								ticketFilter === value ? 'all' : (value as TicketFilter))}
-					>
-						{label}
-					</button>
+						class="cursor-pointer rounded-[20px] border px-3.5 py-1.5 font-inherit text-[12px] transition-all duration-150 {ticketFilter === value
+							? 'border-rv-accent bg-rv-tag-bg text-rv-accent'
+							: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+						onclick={() => ticketFilter = ticketFilter === value ? 'all' : value as TicketFilter}
+					>{label}</button>
 				{/each}
 			</div>
 

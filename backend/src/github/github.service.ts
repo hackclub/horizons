@@ -27,6 +27,34 @@ export interface GitHubRepoInfo {
   commits: GitHubCommit[];
 }
 
+interface GitHubRepoResponse {
+  message?: string;
+  name: string;
+  full_name: string;
+  description: string | null;
+  language: string | null;
+  license?: { spdx_id?: string | null } | null;
+  stargazers_count?: number;
+  forks_count?: number;
+  open_issues_count?: number;
+  created_at: string;
+  pushed_at: string;
+}
+
+interface GitHubCommitListItem {
+  sha: string;
+  html_url?: string;
+  commit?: {
+    message?: string;
+    author?: { name?: string; date?: string } | null;
+  };
+  author?: { login?: string } | null;
+}
+
+interface GitHubCommitDetail {
+  stats?: { additions?: number; deletions?: number };
+}
+
 @Injectable()
 export class GitHubService implements OnModuleInit {
   private readonly logger = new Logger(GitHubService.name);
@@ -44,7 +72,7 @@ export class GitHubService implements OnModuleInit {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    this.tokenUsage = new Array(this.tokens.length).fill(0);
+    this.tokenUsage = Array.from({ length: this.tokens.length }, () => 0);
 
     if (this.tokens.length === 0) {
       this.logger.warn(
@@ -119,7 +147,7 @@ export class GitHubService implements OnModuleInit {
         this.githubFetch(`${repoApiUrl}/pulls?state=open&per_page=1`),
       ]);
 
-      const repoData = await repoRes.json();
+      const repoData = (await repoRes.json()) as GitHubRepoResponse;
       if (!repoRes.ok) {
         const errorMsg = this.describeApiError(repoRes, repoData);
         this.logger.error(
@@ -128,7 +156,7 @@ export class GitHubService implements OnModuleInit {
         return { data: null, error: errorMsg };
       }
 
-      const pullsData = await pullsRes.json();
+      const pullsData = (await pullsRes.json()) as unknown;
       if (!pullsRes.ok) {
         this.logger.warn(
           `GitHub pulls API error (${pullsRes.status}): ${JSON.stringify(pullsData)}`,
@@ -155,7 +183,9 @@ export class GitHubService implements OnModuleInit {
         },
       };
     } catch (error) {
-      this.logger.error(`GitHub repo fetch failed for ${repoUrl}: ${error}`);
+      this.logger.error(
+        `GitHub repo fetch failed for ${repoUrl}: ${error instanceof Error ? error.toString() : (error as string)}`,
+      );
       return { data: null, error: 'Failed to reach GitHub API' };
     }
   }
@@ -181,8 +211,11 @@ export class GitHubService implements OnModuleInit {
   }
 
   /** Paginate through all commits on the default branch */
-  private async fetchAllCommits(owner: string, repo: string): Promise<any[]> {
-    const allCommits: any[] = [];
+  private async fetchAllCommits(
+    owner: string,
+    repo: string,
+  ): Promise<GitHubCommitListItem[]> {
+    const allCommits: GitHubCommitListItem[] = [];
     let page = 1;
     const perPage = 100;
 
@@ -198,7 +231,7 @@ export class GitHubService implements OnModuleInit {
         break;
       }
 
-      const pageData = await response.json();
+      const pageData = (await response.json()) as GitHubCommitListItem[];
       if (!Array.isArray(pageData) || pageData.length === 0) break;
 
       allCommits.push(...pageData);
@@ -213,7 +246,7 @@ export class GitHubService implements OnModuleInit {
   private async fetchCommitStats(
     owner: string,
     repo: string,
-    commits: any[],
+    commits: GitHubCommitListItem[],
   ): Promise<GitHubCommit[]> {
     const results: GitHubCommit[] = [];
 
@@ -227,20 +260,20 @@ export class GitHubService implements OnModuleInit {
         batchStart + this.COMMIT_STATS_BATCH_SIZE,
       );
       const details = await Promise.all(
-        batch.map((c: any) =>
+        batch.map((c) =>
           this.githubFetch(
             `https://api.github.com/repos/${owner}/${repo}/commits/${c.sha}`,
           )
-            .then((r) => {
+            .then((r): Promise<GitHubCommitDetail> | null => {
               if (!r.ok) {
                 this.logger.warn(
                   `GitHub commit stats error (${r.status}) for ${c.sha}`,
                 );
                 return null;
               }
-              return r.json();
+              return r.json() as Promise<GitHubCommitDetail>;
             })
-            .catch((err: Error) => {
+            .catch((err: Error): null => {
               this.logger.warn(
                 `GitHub commit stats fetch failed: ${err.message}`,
               );

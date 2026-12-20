@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { theme, toggleTheme } from '$lib/themeStore';
-	import { api, type components } from '$lib/api';
-	import { ensureUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
+	import { resolve } from '$app/paths';
+	import { theme, toggleTheme } from '#lib/themeStore.ts';
+	import { api, type components } from '#lib/api/index.ts';
+	import { ensureUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
 	import type * as EChartsModule from 'echarts';
-	import { Skeleton } from '$lib/components';
+	import { Skeleton } from '#lib/components/index.ts';
 	import StatCard from './StatCard.svelte';
 
 	type ReviewStats = components['schemas']['ReviewStatsResponse'];
@@ -30,84 +30,72 @@
 	let breakdownTab = $state<'hours' | 'median' | 'projects' | 'leaderboard'>('projects');
 	let hoursDistMode = $state<'unshipped' | 'shipped' | 'approved'>('approved');
 
-	let currentLeaderboard = $derived<LeaderboardEntry[]>(
-		stats ? stats.leaderboard[leaderboardTab] : [],
-	);
-
-	const funnelMatrix = $derived<FunnelMatrix | null>(
-		stats ? (stats.reviewProjects.funnelMatrix ?? null) : null,
-	);
+	let currentLeaderboard = $derived<LeaderboardEntry[]>(stats ? stats.leaderboard[leaderboardTab] : []);
+	const funnelMatrix = $derived<FunnelMatrix | null>(stats ? stats.reviewProjects.funnelMatrix ?? null : null);
 	const finalApproved = $derived(funnelMatrix ? funnelMatrix.reviewApproved.fraudPassed : 0);
-	const finalSilentReject = $derived(
-		funnelMatrix
-			? funnelMatrix.reviewApproved.fraudFailed +
-					funnelMatrix.reviewPending.fraudFailed +
-					funnelMatrix.reviewRejected.fraudFailed
-			: 0,
-	);
-	const finalInFlight = $derived(
-		funnelMatrix
-			? funnelMatrix.reviewApproved.fraudPending +
-					funnelMatrix.reviewPending.fraudPassed +
-					funnelMatrix.reviewPending.fraudPending
-			: 0,
-	);
-	const finalRejected = $derived(
-		funnelMatrix
-			? funnelMatrix.reviewRejected.fraudPassed +
-					funnelMatrix.reviewRejected.fraudPending
-			: 0,
-	);
+	const finalSilentReject = $derived(funnelMatrix
+		? funnelMatrix.reviewApproved.fraudFailed + funnelMatrix.reviewPending.fraudFailed + funnelMatrix.reviewRejected.fraudFailed
+		: 0);
 
-	type MatrixCellMeaning =
-		| 'approved'
-		| 'silent-reject'
-		| 'awaiting-fraud'
-		| 'awaiting-review'
-		| 'awaiting-both'
-		| 'rejected';
+	const finalInFlight = $derived(funnelMatrix
+		? funnelMatrix.reviewApproved.fraudPending + funnelMatrix.reviewPending.fraudPassed + funnelMatrix.reviewPending.fraudPending
+		: 0);
+
+	const finalRejected = $derived(funnelMatrix
+		? funnelMatrix.reviewRejected.fraudPassed + funnelMatrix.reviewRejected.fraudPending
+		: 0);
+
+	type MatrixCellMeaning = 
+		'approved' |
+		'silent-reject' |
+		'awaiting-fraud' |
+		'awaiting-review' |
+		'awaiting-both' |
+		'rejected';
 
 	const matrixRows = $derived<
 		{
-			key: keyof FunnelMatrix;
-			label: string;
-			data: FraudRow;
+		key: keyof FunnelMatrix;
+		label: string;
+		data: FraudRow;
 			cellMeaning: Record<keyof FraudRow, MatrixCellMeaning>;
 		}[]
 	>(
 		funnelMatrix
-			? [
-					{
-						key: 'reviewApproved',
-						label: 'Reviewer: approved',
-						data: funnelMatrix.reviewApproved,
-						cellMeaning: {
-							fraudPassed: 'approved',
-							fraudPending: 'awaiting-fraud',
+		? [
+			{
+				key: 'reviewApproved',
+				label: 'Reviewer: approved',
+				data: funnelMatrix.reviewApproved,
+				cellMeaning: {
+					fraudPassed: 'approved',
+					fraudPending: 'awaiting-fraud',
+					fraudFailed: 'silent-reject'
+				}
+			},
+
+			{
+				key: 'reviewPending',
+				label: 'Reviewer: pending',
+				data: funnelMatrix.reviewPending,
+				cellMeaning: {
+					fraudPassed: 'awaiting-review',
+					fraudPending: 'awaiting-both',
+					fraudFailed: 'silent-reject'
+				}
+			},
+
+			{
+				key: 'reviewRejected',
+				label: 'Reviewer: rejected',
+				data: funnelMatrix.reviewRejected,
+				cellMeaning: {
+					fraudPassed: 'rejected',
+					fraudPending: 'rejected',
 							fraudFailed: 'silent-reject',
 						},
 					},
-					{
-						key: 'reviewPending',
-						label: 'Reviewer: pending',
-						data: funnelMatrix.reviewPending,
-						cellMeaning: {
-							fraudPassed: 'awaiting-review',
-							fraudPending: 'awaiting-both',
-							fraudFailed: 'silent-reject',
-						},
-					},
-					{
-						key: 'reviewRejected',
-						label: 'Reviewer: rejected',
-						data: funnelMatrix.reviewRejected,
-						cellMeaning: {
-							fraudPassed: 'rejected',
-							fraudPending: 'rejected',
-							fraudFailed: 'silent-reject',
-						},
-					},
-				]
+		]
 			: [],
 	);
 
@@ -150,16 +138,16 @@
 	let hoursDistributionEl = $state<HTMLDivElement | null>(null);
 
 	onMount(async () => {
-		echartsReady = import('echarts').then((mod) => (echarts = mod));
+		echartsReady = import('echarts').then((mod) => echarts = mod);
 		const me = await ensureUser();
 		if (!me) {
-			goto(`${base}/login`);
+			goto(resolve(`login`));
 			return;
 		}
 		if (!hasRole(me.roles, 'admin', 'reviewer')) {
 			// event_viewer can use the app but not review stats — keep them
 			// inside the admin app instead of bouncing to the participant site.
-			goto(`${base}/home`);
+			goto(resolve(`home`));
 			return;
 		}
 		await loadStats();
@@ -247,7 +235,7 @@
 			hoursDistMode === 'approved' ? 'approved hours' : 'tracked hours';
 		const barColor =
 			hoursDistMode === 'approved'
-				? '#16a34a'
+			? '#16a34a'
 				: hoursDistMode === 'shipped'
 					? '#f97316'
 					: '#3b82f6';
@@ -337,12 +325,12 @@
 			},
 			tooltip: hasData
 				? {
-						trigger: 'axis',
-						formatter: (params: any) => {
-							const p = params[0];
-							return `${p.axisValue}<br/>${p.value}${suffix}`;
-						},
+					trigger: 'axis',
+					formatter: (params: any) => {
+						const p = params[0];
+						return `${p.axisValue}<br/>${p.value}${suffix}`;
 					}
+				}
 				: { show: false },
 			series: [
 				{
@@ -462,7 +450,7 @@
 						color: axis,
 						fontSize: 9,
 						opacity: 0.85,
-						formatter: (p: any) => (p.data.value >= 1 ? fmtHours(p.data.hours ?? 0) : ''),
+						formatter: (p: any) => p.data.value >= 1 ? fmtHours(p.data.hours ?? 0) : ''
 					},
 					emphasis: { focus: 'adjacency' },
 				},
@@ -477,11 +465,7 @@
 		const reviewed = stats.historical.reviewsCompleted;
 		const shipped = stats.historical.projectsShipped;
 		const fraudChecked = stats.historical.projectsFraudChecked;
-		const hasData =
-			(reviewed && reviewed.length > 0) ||
-			(shipped && shipped.length > 0) ||
-			(fraudChecked && fraudChecked.length > 0);
-
+		const hasData = reviewed && reviewed.length > 0 || shipped && shipped.length > 0 || fraudChecked && fraudChecked.length > 0;
 		const allDates = new Set<string>();
 		[reviewed, shipped, fraudChecked].forEach((arr) =>
 			(arr || []).forEach((d) => allDates.add(d.date.slice(5))),
@@ -621,15 +605,15 @@
 						stroke-linecap="round"
 						stroke-linejoin="round"
 					>
-						<circle cx="12" cy="12" r="5" />
-						<line x1="12" y1="1" x2="12" y2="3" />
-						<line x1="12" y1="21" x2="12" y2="23" />
-						<line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-						<line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-						<line x1="1" y1="12" x2="3" y2="12" />
-						<line x1="21" y1="12" x2="23" y2="12" />
-						<line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-						<line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+						<circle cx="12" cy="12" r="5"></circle>
+						<line x1="12" y1="1" x2="12" y2="3"></line>
+						<line x1="12" y1="21" x2="12" y2="23"></line>
+						<line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+						<line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+						<line x1="1" y1="12" x2="3" y2="12"></line>
+						<line x1="21" y1="12" x2="23" y2="12"></line>
+						<line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+						<line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
 					</svg>
 				{:else}
 					<svg
@@ -641,7 +625,9 @@
 						stroke-linecap="round"
 						stroke-linejoin="round"
 					>
-						<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+						<path
+							d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
+						></path>
 					</svg>
 				{/if}
 			</button>
@@ -668,25 +654,25 @@
 						label="Avg Review Time"
 						value={formatHours(stats?.general.avgReviewTimeLast30Days ?? null)}
 						valueClass="text-rv-accent"
-						{loading}
+						loading={loading}
 					/>
 					<StatCard
 						label="Median Review Time"
 						value={formatHours(stats?.general.medianReviewTimeLast30Days ?? null)}
 						valueClass="text-rv-accent"
-						{loading}
+						loading={loading}
 					/>
 					<StatCard
 						label="Longest Wait"
 						value={formatHours(stats?.general.longestWaitLast30Days ?? null)}
 						valueClass="text-rv-red"
-						{loading}
+						loading={loading}
 					/>
 					<StatCard
 						label="Current Longest Wait"
 						value={formatHours(stats?.general.longestCurrentWait ?? null)}
 						valueClass="text-rv-red"
-						{loading}
+						loading={loading}
 					/>
 				</div>
 				<div class="mt-2 text-[11px] text-rv-dim">
@@ -705,90 +691,92 @@
 					'projects'
 						? 'border-rv-accent text-rv-accent'
 						: 'border-transparent text-rv-dim hover:text-rv-text'}"
-					onclick={() => (breakdownTab = 'projects')}>Projects</button
-				>
+					onclick={() => breakdownTab = 'projects'}
+				>Projects</button>
 				<button
 					class="px-4 py-2 text-[12px] font-medium cursor-pointer transition-all duration-150 border-b-2 {breakdownTab ===
 					'leaderboard'
 						? 'border-rv-accent text-rv-accent'
 						: 'border-transparent text-rv-dim hover:text-rv-text'}"
-					onclick={() => (breakdownTab = 'leaderboard')}>Leaderboard</button
-				>
+					onclick={() => breakdownTab = 'leaderboard'}
+				>Leaderboard</button>
 				<button
 					class="px-4 py-2 text-[12px] font-medium cursor-pointer transition-all duration-150 border-b-2 {breakdownTab ===
 					'hours'
 						? 'border-rv-accent text-rv-accent'
 						: 'border-transparent text-rv-dim hover:text-rv-text'}"
-					onclick={() => (breakdownTab = 'hours')}>Hours</button
-				>
+					onclick={() => breakdownTab = 'hours'}
+				>Hours</button>
 				<button
 					class="px-4 py-2 text-[12px] font-medium cursor-pointer transition-all duration-150 border-b-2 {breakdownTab ===
 					'median'
 						? 'border-rv-accent text-rv-accent'
 						: 'border-transparent text-rv-dim hover:text-rv-text'}"
-					onclick={() => (breakdownTab = 'median')}>Median Review Time</button
-				>
+					onclick={() => breakdownTab = 'median'}
+				>Median Review Time</button>
 			</div>
 
 			{#if breakdownTab === 'hours'}
-			<!-- Hours breakdown -->
-			<section>
-				<div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-					<StatCard
-						label="Tracked Hours"
-						value={stats ? formatTotal(stats.hours.trackedHours) : ''}
-						{loading}
-					/>
-					<StatCard
-						label="Un-submitted Hours"
-						value={stats ? formatTotal(stats.hours.unshippedHours) : ''}
-						{loading}
-					/>
-					<StatCard
-						label="Submitted Hours"
-						value={stats ? formatTotal(stats.hours.shippedHours) : ''}
-						{loading}
-					/>
-					<StatCard
-						label="Hours in Review"
-						value={stats ? formatTotal(stats.hours.hoursInReview) : ''}
-						{loading}
-					/>
-					<StatCard
-						label="Approved Hours"
-						value={stats ? formatTotal(stats.hours.approvedHours) : ''}
-						sublabel={stats ? `${formatTotal(stats.hours.weightedGrants)} weighted grants` : null}
-						{loading}
-					/>
-					<StatCard
-						label="Rejected Hours"
-						value={stats ? formatTotal(stats.hours.rejectedHours) : ''}
-						{loading}
-					/>
-				</div>
+				<!-- Hours breakdown -->
+				<section>
+					<div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+						<StatCard
+							label="Tracked Hours"
+							value={stats ? formatTotal(stats.hours.trackedHours) : ''}
+							loading={loading}
+						/>
+						<StatCard
+							label="Un-submitted Hours"
+							value={stats ? formatTotal(stats.hours.unshippedHours) : ''}
+							loading={loading}
+						/>
+						<StatCard
+							label="Submitted Hours"
+							value={stats ? formatTotal(stats.hours.shippedHours) : ''}
+							loading={loading}
+						/>
+						<StatCard
+							label="Hours in Review"
+							value={stats ? formatTotal(stats.hours.hoursInReview) : ''}
+							loading={loading}
+						/>
+						<StatCard
+							label="Approved Hours"
+							value={stats ? formatTotal(stats.hours.approvedHours) : ''}
+							sublabel={stats
+								? `${formatTotal(stats.hours.weightedGrants)} weighted grants`
+								: null}
+							loading={loading}
+						/>
+						<StatCard
+							label="Rejected Hours"
+							value={stats ? formatTotal(stats.hours.rejectedHours) : ''}
+							loading={loading}
+						/>
+					</div>
 
 				<div class="bg-rv-surface border border-rv-border rounded-lg p-4 mt-3">
 					<div class="mb-2 flex items-center justify-between gap-2">
 						<div class="text-[11px] text-rv-dim uppercase tracking-wide">
 							Project distribution by hours
 						</div>
-						<select
-							bind:value={hoursDistMode}
-							class="rounded-md border border-rv-border bg-rv-surface2 px-2 py-1 text-xs text-rv-text"
-							disabled={loading}
-						>
-							<option value="unshipped">Unshipped (incl. pending/approved)</option>
-							<option value="shipped">Shipped but pending (incl. approved)</option>
-							<option value="approved">Approved hours</option>
-						</select>
-					</div>
-					{#if loading}
-						<Skeleton class="h-55 w-full" />
-					{:else}
+							<select
+								bind:value={hoursDistMode}
+								class="rounded-md border border-rv-border bg-rv-surface2 px-2 py-1 text-xs text-rv-text"
+								disabled={loading}
+							>
+								<option value="unshipped">Unshipped (incl. pending/approved)</option>
+								<option value="shipped">Shipped but pending (incl. approved)</option>
+								<option value="approved">Approved hours</option>
+							</select>
+						</div>
+						{#if loading}
+							<Skeleton class="h-55 w-full" />
+						{:else}
 						<div bind:this={hoursDistributionEl} style="height: 220px;"></div>
-					{/if}
-				</div>
-			</section>
+						{/if}
+					</div>
+				</section>
 			{/if}
 
 			{#if breakdownTab === 'median'}
@@ -800,14 +788,14 @@
 							value={stats?.reviewStats.medianFraudCheckTimeThisWeek != null
 								? formatHours(stats.reviewStats.medianFraudCheckTimeThisWeek)
 								: '—'}
-							{loading}
+							loading={loading}
 						/>
 						<StatCard
 							label="Last Project Fraud Check Time"
 							value={stats?.reviewStats.lastProjectFraudCheckTime != null
 								? formatHours(stats.reviewStats.lastProjectFraudCheckTime)
 								: '—'}
-							{loading}
+							loading={loading}
 						/>
 					</div>
 					<div class="bg-rv-surface border border-rv-border rounded-lg p-4 mb-3">
@@ -830,14 +818,14 @@
 							value={stats?.reviewStats.medianReviewTimeThisWeek != null
 								? formatHours(stats.reviewStats.medianReviewTimeThisWeek)
 								: '—'}
-							{loading}
+							loading={loading}
 						/>
 						<StatCard
 							label="Last Project Review Time"
 							value={stats?.reviewStats.lastProjectReviewTime != null
 								? formatHours(stats.reviewStats.lastProjectReviewTime)
 								: '—'}
-							{loading}
+							loading={loading}
 						/>
 					</div>
 					<div class="bg-rv-surface border border-rv-border rounded-lg p-4">
@@ -964,35 +952,41 @@
 						<StatCard
 							label="Fraud Queue"
 							value={stats ? formatCount(stats.reviewProjects.fraudQueue) : ''}
-							{loading}
+							loading={loading}
 						/>
 						<StatCard
 							label="Review Queue"
 							value={stats ? formatCount(stats.reviewProjects.reviewQueue) : ''}
-							{loading}
+							loading={loading}
 						/>
 						<StatCard
 							label="Reviewed"
 							value={stats ? formatCount(stats.reviewProjects.reviewed) : ''}
-							{loading}
+							loading={loading}
 						/>
 					</div>
 					<hr class="my-4 border-rv-border opacity-50" />
 					<div class="grid gap-3 sm:grid-cols-3 mb-3">
 						<StatCard
 							label="Shipped This Week"
-							value={stats ? formatCount(stats.reviewProjects.shippedThisWeek) : ''}
-							{loading}
+							value={stats
+								? formatCount(stats.reviewProjects.shippedThisWeek)
+								: ''}
+							loading={loading}
 						/>
 						<StatCard
 							label="Fraud Checked This Week"
-							value={stats ? formatCount(stats.reviewProjects.fraudCheckedThisWeek) : ''}
-							{loading}
+							value={stats
+								? formatCount(stats.reviewProjects.fraudCheckedThisWeek)
+								: ''}
+							loading={loading}
 						/>
 						<StatCard
 							label="Reviewed This Week"
-							value={stats ? formatCount(stats.reviewProjects.reviewedThisWeek) : ''}
-							{loading}
+							value={stats
+								? formatCount(stats.reviewProjects.reviewedThisWeek)
+								: ''}
+							loading={loading}
 						/>
 					</div>
 					<div class="bg-rv-surface border border-rv-border rounded-lg p-4">
@@ -1010,84 +1004,84 @@
 			{/if}
 
 			{#if breakdownTab === 'leaderboard'}
-			<!-- Leaderboard -->
-			<section>
-				<div class="flex items-center justify-end mb-3">
-					<div class="flex gap-1.5">
-						<button
-							class="{tabBtnClass} {leaderboardTab === 'allTime'
-								? 'bg-rv-accent text-rv-bg border-rv-accent'
-								: 'bg-rv-surface2 text-rv-dim border-rv-border hover:text-rv-text hover:border-rv-accent'}"
-							onclick={() => (leaderboardTab = 'allTime')}>All Time</button
-						>
-						<button
-							class="{tabBtnClass} {leaderboardTab === 'week'
-								? 'bg-rv-accent text-rv-bg border-rv-accent'
-								: 'bg-rv-surface2 text-rv-dim border-rv-border hover:text-rv-text hover:border-rv-accent'}"
-							onclick={() => (leaderboardTab = 'week')}>This Week</button
-						>
-						<button
-							class="{tabBtnClass} {leaderboardTab === 'day'
-								? 'bg-rv-accent text-rv-bg border-rv-accent'
-								: 'bg-rv-surface2 text-rv-dim border-rv-border hover:text-rv-text hover:border-rv-accent'}"
-							onclick={() => (leaderboardTab = 'day')}>Today</button
-						>
+				<!-- Leaderboard -->
+				<section>
+					<div class="flex items-center justify-end mb-3">
+						<div class="flex gap-1.5">
+							<button
+								class="{tabBtnClass} {leaderboardTab === 'allTime'
+									? 'bg-rv-accent text-rv-bg border-rv-accent'
+									: 'bg-rv-surface2 text-rv-dim border-rv-border hover:text-rv-text hover:border-rv-accent'}"
+								onclick={() => leaderboardTab = 'allTime'}
+							>All Time</button>
+							<button
+								class="{tabBtnClass} {leaderboardTab === 'week'
+									? 'bg-rv-accent text-rv-bg border-rv-accent'
+									: 'bg-rv-surface2 text-rv-dim border-rv-border hover:text-rv-text hover:border-rv-accent'}"
+								onclick={() => leaderboardTab = 'week'}
+							>This Week</button>
+							<button
+								class="{tabBtnClass} {leaderboardTab === 'day'
+									? 'bg-rv-accent text-rv-bg border-rv-accent'
+									: 'bg-rv-surface2 text-rv-dim border-rv-border hover:text-rv-text hover:border-rv-accent'}"
+								onclick={() => leaderboardTab = 'day'}
+							>Today</button>
+						</div>
 					</div>
-				</div>
 
-				{#if loading}
+					{#if loading}
 					<div class="bg-rv-surface border border-rv-border rounded-lg overflow-hidden p-4 flex flex-col gap-2">
-						{#each Array(5) as _}
-							<div class="flex items-center gap-3 py-1">
-								<Skeleton class="h-3 w-6" />
-								<Skeleton class="h-3 flex-1" />
-								<Skeleton class="h-3 w-10" />
-							</div>
-						{/each}
-					</div>
-				{:else if currentLeaderboard.length === 0}
-					<div
-						class="bg-rv-surface border border-rv-border rounded-lg p-6 text-center text-rv-dim text-sm"
+							{#each Array(5) as _}
+								<div class="flex items-center gap-3 py-1">
+									<Skeleton class="h-3 w-6" />
+									<Skeleton class="h-3 flex-1" />
+									<Skeleton class="h-3 w-10" />
+								</div>
+							{/each}
+						</div>
+					{:else if currentLeaderboard.length === 0}
+						<div
+							class="bg-rv-surface border border-rv-border rounded-lg p-6 text-center text-rv-dim text-sm"
 					>
 						No reviews in this period
 					</div>
-				{:else}
+					{:else}
 					<div class="bg-rv-surface border border-rv-border rounded-lg overflow-hidden">
-						<table class="w-full text-sm">
-							<thead>
+							<table class="w-full text-sm">
+								<thead>
 								<tr class="border-b border-rv-border text-rv-dim text-[11px] uppercase tracking-wide">
-									<th class="text-left px-4 py-2.5 w-12">#</th>
-									<th class="text-left px-4 py-2.5">Reviewer</th>
-									<th class="text-right px-4 py-2.5 w-24">Reviews</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each currentLeaderboard as entry, i}
-									<tr
-										class="border-b border-rv-divider last:border-b-0 hover:bg-rv-surface2 transition-colors"
-									>
-										<td class="px-4 py-2.5 text-rv-dim font-mono text-xs">
-											{#if i === 0}
-												<span class="text-rv-accent font-bold">1</span>
-											{:else if i === 1}
-												<span class="text-rv-dim font-bold">2</span>
-											{:else if i === 2}
-												<span class="text-rv-dim font-bold">3</span>
-											{:else}
-												{i + 1}
-											{/if}
-										</td>
-										<td class="px-4 py-2.5 font-medium">{entry.name}</td>
+										<th class="text-left px-4 py-2.5 w-12">#</th>
+										<th class="text-left px-4 py-2.5">Reviewer</th>
+										<th class="text-right px-4 py-2.5 w-24">Reviews</th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each currentLeaderboard as entry, i}
+										<tr
+											class="border-b border-rv-divider last:border-b-0 hover:bg-rv-surface2 transition-colors"
+										>
+											<td class="px-4 py-2.5 text-rv-dim font-mono text-xs">
+												{#if i === 0}
+													<span class="text-rv-accent font-bold">1</span>
+												{:else if i === 1}
+													<span class="text-rv-dim font-bold">2</span>
+												{:else if i === 2}
+													<span class="text-rv-dim font-bold">3</span>
+												{:else}
+													{i + 1}
+												{/if}
+											</td>
+											<td class="px-4 py-2.5 font-medium">{entry.name}</td>
 										<td class="px-4 py-2.5 text-right font-mono text-rv-accent font-bold"
 											>{entry.count}</td
 										>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{/if}
-			</section>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{/if}
+				</section>
 			{/if}
 		</div>
 	{/if}

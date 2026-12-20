@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { api } from '$lib/api';
-	import { Skeleton } from '$lib/components';
+	import { api } from '#lib/api/index.ts';
+	import { Skeleton } from '#lib/components/index.ts';
 
 	interface Props {
 		title: string;

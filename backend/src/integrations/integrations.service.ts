@@ -81,7 +81,9 @@ export class IntegrationsService {
   }
 
   private async findEventByName(name: string) {
-    const bySlug = await this.prisma.event.findUnique({ where: { slug: name } });
+    const bySlug = await this.prisma.event.findUnique({
+      where: { slug: name },
+    });
     if (bySlug) return bySlug;
     return this.prisma.event.findFirst({
       where: { title: { equals: name, mode: 'insensitive' } },

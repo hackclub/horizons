@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { tick, onMount } from 'svelte';
 	import { page } from '$app/state';
-	import heroPlaceholder from '$lib/assets/projects/hero-placeholder.png';
+	import heroPlaceholder from '#lib/assets/projects/hero-placeholder.png';
 	import { goto } from '$app/navigation';
-	import InputPrompt from '$lib/components/InputPrompt.svelte';
-	import TurbulentImage from '$lib/components/TurbulentImage.svelte';
-	import { createListNav } from '$lib/nav/wasd.svelte';
-	import { projectsStore, fetchProjects } from '$lib/store/projectCache';
-	import { fetchProjectDetail, submissionStatusMap } from '$lib/store/projectDetailCache';
-	import type { components } from '$lib/api';
-	import { EXIT_DURATION } from '$lib';
-	import BackButton from '$lib/components/BackButton.svelte';
+	import InputPrompt from '#lib/components/InputPrompt.svelte';
+	import TurbulentImage from '#lib/components/TurbulentImage.svelte';
+	import { createListNav } from '#lib/nav/wasd.svelte.ts';
+	import { projectsStore, fetchProjects } from '#lib/store/projectCache.ts';
+	import { fetchProjectDetail, submissionStatusMap } from '#lib/store/projectDetailCache.ts';
+	import type { components } from '#lib/api/index.ts';
+	import { EXIT_DURATION } from '#lib';
+	import BackButton from '#lib/components/BackButton.svelte';
 
 	type ProjectResponse = components['schemas']['ProjectResponse'];
 

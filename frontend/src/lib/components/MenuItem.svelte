@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
-    import ChevronSvg from '$lib/assets/shapes/chevron.svg';
+    import ChevronSvg from '#lib/assets/shapes/chevron.svg';
 
     interface Props {
         title: string;

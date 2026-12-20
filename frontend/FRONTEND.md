@@ -186,7 +186,7 @@ Events are defined in `lib/events/events.yaml` and loaded at build time. The `[e
 The frontend communicates with the backend via a typed openapi-fetch client:
 
 ```typescript
-import { api } from '$lib/api';
+import { api } from '#lib/api/index.ts';
 
 // GET with params
 const { data, error } = await api.GET('/api/projects/{id}', {
@@ -201,7 +201,7 @@ const { data, error } = await api.POST('/api/projects', {
 
 The TypeScript types are auto-generated from the backend's OpenAPI schema. Regenerate with:
 ```bash
-pnpm --filter frontend generate:api
+bun --filter frontend generate:api
 ```
 
 ## Authentication

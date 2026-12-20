@@ -1,15 +1,17 @@
 import { error, redirect } from '@sveltejs/kit';
-import yaml from 'js-yaml';
-import type { EventConfig } from '$lib/events/types';
-import eventsRaw from '$lib/events/events.yaml?raw';
+import * as yaml from 'js-yaml';
+import type { EventConfig } from '#lib/events/types.ts';
+import eventsRaw from '#lib/events/events.yaml?raw';
+
+import type { PageServerLoad } from './$types';
 
 const events = yaml.load(eventsRaw) as Record<string, EventConfig>;
 
-export function load({ params }) {
+export const load: PageServerLoad = ({ params }) => {
 	const { eventname } = params;
 
 	if (eventname === 'nexus') {
-		throw redirect(302, 'https://nexus.hackclub.com');
+		throw redirect(302, 'https://nexus.hackclub.com', { external: true });
 	}
 
 	const config = events[eventname];
@@ -18,4 +20,4 @@ export function load({ params }) {
 	}
 
 	return { config, eventname };
-}
+};

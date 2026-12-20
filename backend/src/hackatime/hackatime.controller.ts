@@ -39,7 +39,7 @@ export class HackatimeController {
   @Get('link')
   @ApiOperation({ summary: 'Get Hackatime OAuth URL to link account' })
   @ApiOkResponse({ type: HackatimeLinkUrlResponse })
-  async getLinkUrl(@Req() req: Request): Promise<HackatimeLinkUrlResponse> {
+  getLinkUrl(@Req() req: Request): HackatimeLinkUrlResponse {
     const userId = req.user.userId;
     return this.hackatimeService.getLinkUrl(userId);
   }
@@ -162,7 +162,9 @@ export class HackatimeController {
   @Get('active-coders-today')
   @Public()
   @HttpCode(200)
-  @ApiOperation({ summary: 'Get count of distinct users with project activity today' })
+  @ApiOperation({
+    summary: 'Get count of distinct users with project activity today',
+  })
   @ApiOkResponse({
     type: ActiveCodersTodayResponse,
     description: 'Active coders today',

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { api } from '$lib/api';
-	import { Button, TextField, Checkbox } from '$lib/components';
+	import { resolve } from '$app/paths';
+	import { api } from '#lib/api/index.ts';
+	import { Button, TextField, Checkbox } from '#lib/components/index.ts';
 
 	let form = $state({
 		name: '',
@@ -47,8 +47,8 @@
 			}
 
 			formSuccess = 'Event created. Redirecting...';
-			setTimeout(() => goto(`${base}/community-events`), 700);
-		} catch (err) {
+			setTimeout(() => goto(resolve(`community-events`)), 700);
+		} catch(err) {
 			formError = err instanceof Error ? err.message : 'Failed to create event';
 		} finally {
 			saving = false;
@@ -56,15 +56,16 @@
 	}
 
 	function cancel() {
-		goto(`${base}/community-events`);
+		goto(resolve(`community-events`));
 	}
 </script>
 
 <div class="p-6">
 	<div class="mx-auto max-w-3xl space-y-6">
-		<a href="{base}/community-events" class="text-xs text-ds-text-secondary hover:text-ds-text">
-			&larr; Back to Community Events
-		</a>
+		<a
+			href="{resolve('')}/community-events"
+			class="text-xs text-ds-text-secondary hover:text-ds-text"
+		>&larr; Back to Community Events</a>
 
 		<section class="space-y-4">
 			<h2 class="text-2xl font-semibold text-ds-text">New Community Event</h2>

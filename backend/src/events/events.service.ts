@@ -4,7 +4,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
-import { Prisma } from '../../generated/prisma/client';
+import { Prisma, Transaction } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
@@ -67,7 +67,7 @@ export class EventsService {
       throw new NotFoundException('Event not found');
     }
 
-    const data: any = { ...dto };
+    const data: Prisma.EventUpdateInput = Object.assign({}, dto);
     if (dto.startDate) {
       data.startDate = new Date(dto.startDate);
     }
@@ -269,7 +269,7 @@ export class EventsService {
       throw new ConflictException('You already have a ticket for this event');
     }
 
-    let transaction;
+    let transaction: Transaction;
     try {
       transaction = await this.prisma.$transaction(async (tx) => {
         const txn = await tx.transaction.upsert({
@@ -285,12 +285,12 @@ export class EventsService {
             eventId: event.eventId,
             kind: 'EventTicket',
             itemDescription: `Ticket — ${event.title}`,
-            cost: event.ticketCost!,
+            cost: event.ticketCost,
           },
           // Reactivate a previously refunded ticket as a fresh purchase.
           update: {
             itemDescription: `Ticket — ${event.title}`,
-            cost: event.ticketCost!,
+            cost: event.ticketCost,
             refundedAt: null,
             isFulfilled: false,
             fulfilledAt: null,
@@ -309,9 +309,7 @@ export class EventsService {
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === 'P2002'
       ) {
-        throw new ConflictException(
-          'You already have a ticket for this event',
-        );
+        throw new ConflictException('You already have a ticket for this event');
       }
       throw err;
     }

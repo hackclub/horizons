@@ -16,7 +16,6 @@ import { isAgedOut } from '../utils/age';
 import { Role } from './enums/role.enum';
 
 import { createHmac } from 'crypto';
-import * as jose from 'jose';
 
 interface HackClubTokenResponse {
   access_token: string;
@@ -62,12 +61,18 @@ interface HackClubIdTokenClaims {
   ysws_eligible?: boolean;
 }
 
+interface OAuthStatePayload {
+  referralCode: string | null;
+  timestamp: number;
+  redirectPath: string | null;
+  utmSource: string | null;
+}
+
 @Injectable()
 export class AuthService {
   private readonly SESSION_EXPIRY_MS = 21 * 24 * 60 * 60 * 1000;
   private readonly HACKCLUB_AUTH_URL = 'https://auth.hackclub.com';
   private readonly STATE_TTL_MS = 600000; // 10 minutes
-  private jwks: jose.JWTVerifyGetKey | null = null;
 
   private getStateSecret(): string {
     const secret = process.env.STATE_SECRET || process.env.JWT_SECRET;
@@ -90,16 +95,11 @@ export class AuthService {
     );
   }
 
-  private verifyState(encodedState: string): {
-    referralCode: string | null;
-    timestamp: number;
-    redirectPath: string | null;
-    utmSource: string | null;
-  } {
+  private verifyState(encodedState: string): OAuthStatePayload {
     try {
       const { data, signature } = JSON.parse(
         Buffer.from(encodedState, 'base64url').toString(),
-      );
+      ) as { data: string; signature: string };
       const expectedSignature = createHmac('sha256', this.getStateSecret())
         .update(data)
         .digest('hex');
@@ -108,7 +108,7 @@ export class AuthService {
         throw new UnauthorizedException('Invalid state signature');
       }
 
-      const payload = JSON.parse(data);
+      const payload = JSON.parse(data) as OAuthStatePayload;
 
       if (Date.now() - payload.timestamp > this.STATE_TTL_MS) {
         throw new UnauthorizedException('State expired');
@@ -146,12 +146,14 @@ export class AuthService {
   }
 
   private syncSlackDisplayName(userId: number, slackUserId: string) {
-    this.slackService.refreshDisplayName(slackUserId).catch((err) =>
-      console.error(
-        `Failed to refresh Slack display name for user ${userId}:`,
-        err,
-      ),
-    );
+    this.slackService
+      .refreshDisplayName(slackUserId)
+      .catch((err) =>
+        console.error(
+          `Failed to refresh Slack display name for user ${userId}:`,
+          err,
+        ),
+      );
   }
 
   getAuthUrl(
@@ -206,8 +208,8 @@ export class AuthService {
     // };
 
     return {
-      url: oauthUrl
-    }
+      url: oauthUrl,
+    };
   }
 
   async handleCallback(
@@ -216,7 +218,12 @@ export class AuthService {
   ): Promise<{
     sessionId: string;
     isNewUser: boolean;
-    user: any;
+    user: {
+      userId: number;
+      email: string;
+      firstName: string;
+      lastName: string;
+    };
     redirectPath: string | null;
   }> {
     const clientId = process.env.HACKCLUB_CLIENT_ID;
@@ -254,7 +261,7 @@ export class AuthService {
       throw new UnauthorizedException('Failed to authenticate with Hack Club');
     }
 
-    const tokens: HackClubTokenResponse = await tokenResponse.json();
+    const tokens = (await tokenResponse.json()) as HackClubTokenResponse;
 
     const userInfoResponse = await fetch(
       `${this.HACKCLUB_AUTH_URL}/oauth/userinfo`,
@@ -269,7 +276,8 @@ export class AuthService {
       );
     }
 
-    const userInfo = await userInfoResponse.json();
+    const userInfo =
+      (await userInfoResponse.json()) as Partial<HackClubIdTokenClaims>;
 
     if (!userInfo.email) {
       throw new BadRequestException('Email not provided by Hack Club Auth');
@@ -372,7 +380,10 @@ export class AuthService {
         );
         return;
       }
-      const body = await response.json();
+      const body = (await response.json()) as {
+        scopes?: string[];
+        identity?: { addresses?: HackClubRestAddress[] };
+      };
       // HCA's compact_blank removes an empty `addresses` array entirely, so a
       // missing key with the address scope granted means "no addresses".
       if (!Array.isArray(body?.scopes) || !body.scopes.includes('address')) {
@@ -397,26 +408,10 @@ export class AuthService {
         },
       });
     } catch (error) {
-      console.error(`[Auth] Saving address name failed for user ${userId}:`, error);
-    }
-  }
-
-  private async verifyIdToken(idToken: string): Promise<HackClubIdTokenClaims> {
-    if (!this.jwks) {
-      this.jwks = jose.createRemoteJWKSet(
-        new URL(`${this.HACKCLUB_AUTH_URL}/oauth/discovery/keys`),
+      console.error(
+        `[Auth] Saving address name failed for user ${userId}:`,
+        error,
       );
-    }
-
-    try {
-      const { payload } = await jose.jwtVerify(idToken, this.jwks, {
-        issuer: this.HACKCLUB_AUTH_URL,
-        audience: process.env.HACKCLUB_CLIENT_ID,
-      });
-      return payload as unknown as HackClubIdTokenClaims;
-    } catch (error) {
-      console.error('ID token verification failed:', error);
-      throw new UnauthorizedException('Invalid ID token');
     }
   }
 
@@ -524,7 +519,9 @@ export class AuthService {
             : {}),
           rafflePos,
           utmSource: referredByUserId
-            ? (utmSource ? `${utmSource}+referral` : 'referral')
+            ? utmSource
+              ? `${utmSource}+referral`
+              : 'referral'
             : utmSource || null,
         },
       });
@@ -651,7 +648,8 @@ export class AuthService {
     }
 
     const effectiveSlackUserId =
-      (updateData.slackUserId as string | undefined) ?? existingUser.slackUserId;
+      (updateData.slackUserId as string | undefined) ??
+      existingUser.slackUserId;
     if (
       effectiveSlackUserId &&
       (updateData.slackUserId || !existingUser.timezone)
@@ -716,7 +714,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid or expired session');
     }
 
-    const user = session.user as any;
+    const user = session.user;
     const hasAddress = !!(
       user.addressLine1 &&
       user.city &&
@@ -725,61 +723,66 @@ export class AuthService {
       user.zipCode
     );
     const {
-      addressLine1,
-      city,
-      state,
-      country,
-      zipCode,
-      ...userWithoutAddress
+      addressLine1: _addressLine1,
+      city: _city,
+      state: _state,
+      country: _country,
+      zipCode: _zipCode,
+      ...userFields
     } = user;
-    if (userWithoutAddress.projects) {
-      userWithoutAddress.projects = userWithoutAddress.projects.map(
-        ({
-          hoursJustification: _hoursJustification,
-          adminComment: _adminComment,
-          joeProjectId: _joeProjectId,
-          joeFraudPassed: _joeFraudPassed,
-          joeFraudReviewedAt: _joeFraudReviewedAt,
-          joeTrustScore: _joeTrustScore,
-          joeJustification: _joeJustification,
-          joeOutcomeStatus: _joeOutcomeStatus,
-          joeOutcomeReason: _joeOutcomeReason,
-          joeOutcomeRecordedAt: _joeOutcomeRecordedAt,
-          submissions,
-          ...project
-        }: any) => ({
-          ...project,
-          submissions: (submissions || []).map((s: any) => {
-            const {
-              reviewPassed: _rp,
-              silentReject: _sr,
-              pendingSendEmail: _pe,
-              finalizedAt: _fa,
-              reviewedBy: _rb,
-              airtableRecId: _ar,
-              reviewerAnalysis: _ra,
-              aiHours: _ah,
-              aiReductionApplied: _ara,
-              // Admin-queue escalation is internal — mirror the deny list in
-              // ProjectsService.scopeSubmissionForUser.
-              sentToAdminAt: _sa,
-              sentToAdminById: _sb,
-              sentToAdminNote: _sn,
-              ...safe
-            } = s;
-            const approvalStatus = s.silentReject
-              ? 'pending'
-              : s.approvalStatus;
-            return {
-              ...safe,
-              approvalStatus,
-              hoursJustification:
-                approvalStatus === 'pending' ? null : safe.hoursJustification,
-            };
-          }),
-        }),
-      );
-    }
+    const userWithoutAddress = {
+      ...userFields,
+      projects: userFields.projects
+        ? userFields.projects.map(
+            ({
+              hoursJustification: _hoursJustification,
+              adminComment: _adminComment,
+              joeProjectId: _joeProjectId,
+              joeFraudPassed: _joeFraudPassed,
+              joeFraudReviewedAt: _joeFraudReviewedAt,
+              joeTrustScore: _joeTrustScore,
+              joeJustification: _joeJustification,
+              joeOutcomeStatus: _joeOutcomeStatus,
+              joeOutcomeReason: _joeOutcomeReason,
+              joeOutcomeRecordedAt: _joeOutcomeRecordedAt,
+              submissions,
+              ...project
+            }) => ({
+              ...project,
+              submissions: (submissions || []).map((s) => {
+                const {
+                  reviewPassed: _rp,
+                  silentReject: _sr,
+                  pendingSendEmail: _pe,
+                  finalizedAt: _fa,
+                  reviewedBy: _rb,
+                  airtableRecId: _ar,
+                  reviewerAnalysis: _ra,
+                  aiHours: _ah,
+                  aiReductionApplied: _ara,
+                  // Admin-queue escalation is internal — mirror the deny list in
+                  // ProjectsService.scopeSubmissionForUser.
+                  sentToAdminAt: _sa,
+                  sentToAdminById: _sb,
+                  sentToAdminNote: _sn,
+                  ...safe
+                } = s;
+                const approvalStatus = s.silentReject
+                  ? 'pending'
+                  : s.approvalStatus;
+                return {
+                  ...safe,
+                  approvalStatus,
+                  hoursJustification:
+                    approvalStatus === 'pending'
+                      ? null
+                      : safe.hoursJustification,
+                };
+              }),
+            }),
+          )
+        : userFields.projects,
+    };
 
     const slackDisplayName = user.slackUserId
       ? await this.slackService.getDisplayName(user.slackUserId)
@@ -956,7 +959,7 @@ export class AuthService {
         return null;
       }
 
-      const data = await res.json();
+      const data = (await res.json()) as { user_id?: number };
       return data.user_id || null;
     } catch (error) {
       console.error('Error checking Hackatime account:', error);

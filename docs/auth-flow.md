@@ -219,8 +219,8 @@ The landing page (`/+page.svelte`) checks auth on mount:
 The admin app is self-contained for auth — reviewers and admins never need the participant frontend:
 
 - **Login page** (`admin/src/routes/login/+page.svelte`, public): "Sign in with Hack Club" button that calls `GET /api/user/auth/login?redirect=<intended admin path>` and forwards to the OAuth URL. If the visitor is signed in but lacks a privileged role, it shows an "no reviewer/admin access" state with a sign-out-and-switch-account action and a link to the main site.
-- **Layout gate** (`(app)/+layout.svelte`): resolves the user once via the shared `$lib/auth` store (`ensureUser()`); unauthenticated visitors are sent to `/admin/login?next=<current path>` so login returns them to where they were headed. Non-privileged users are sent to the login page's unauthorized state.
-- **Global 401 handling** (`$lib/api/client.ts` middleware): any 401 mid-session redirects to `/admin/login?next=<current path>` (skipped on the login page itself, which probes `/me` while signed out).
+- **Layout gate** (`(app)/+layout.svelte`): resolves the user once via the shared `#lib/auth.ts` store (`ensureUser()`); unauthenticated visitors are sent to `/admin/login?next=<current path>` so login returns them to where they were headed. Non-privileged users are sent to the login page's unauthorized state.
+- **Global 401 handling** (`#lib/api/client.ts` middleware): any 401 mid-session redirects to `/admin/login?next=<current path>` (skipped on the login page itself, which probes `/me` while signed out).
 - **Sign out**: the sidebar's sign-out button calls `POST /api/user/auth/logout`, clears the store, and lands on `/admin/login`.
 
 Privileged roles for the admin app: `admin`, `superadmin`, `reviewer`, `event_viewer`.

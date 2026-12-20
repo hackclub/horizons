@@ -1,5 +1,5 @@
 <script lang="ts">
-	import InputPrompt from '$lib/components/InputPrompt.svelte';
+	import InputPrompt from '#lib/components/InputPrompt.svelte';
 
 	interface Props {
 		onclick: () => void;

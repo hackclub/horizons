@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, HttpCode } from '@nestjs/common';
+import { Controller, Get, HttpCode } from '@nestjs/common';
 import { Public } from '../auth/public.decorator';
 
 @Controller()
@@ -8,7 +8,7 @@ export class HealthController {
 
   @Get('/api/healthcheck')
   @HttpCode(200)
-  async healthCheck() {
+  healthCheck() {
     return { success: true, message: 'Health check passed' };
   }
 }

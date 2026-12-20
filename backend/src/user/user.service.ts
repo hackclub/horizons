@@ -3,57 +3,28 @@ import { PrismaService } from '../prisma.service';
 
 @Injectable()
 export class UserService {
-  private readonly BASE_ID = 'appumOs6hlFGhbv7c';
-  private readonly TABLE_NAME = 'tbldJ8CL1xt7qcnrM';
-  private readonly EMAIL_TABLE_ID = 'tblFDNhax22eAjSB3';
-  private readonly AIRTABLE_API_KEY = process.env.USER_SERVICE_AIRTABLE_API_KEY;
-
   constructor(private prisma: PrismaService) {}
 
-  private isValidEmail(email: string): boolean {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  }
-
-  async createInitialRsvp(email: string, clientIP: string): Promise<void> {
-    throw new HttpException(
-      'rsvp is not enabled at this moment',
-      HttpStatus.BAD_REQUEST,
+  createInitialRsvp(): Promise<void> {
+    return Promise.reject(
+      new HttpException(
+        'rsvp is not enabled at this moment',
+        HttpStatus.BAD_REQUEST,
+      ),
     );
   }
 
-  private calculateAge(birthday: string): number {
-    const birthDate = new Date(birthday);
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (
-      monthDiff < 0 ||
-      (monthDiff === 0 && today.getDate() < birthDate.getDate())
-    ) {
-      age--;
-    }
-    return age;
-  }
-
-  async completeRsvp(
-    data: {
-      email: string;
-      firstName: string;
-      lastName: string;
-      birthday: string;
-      referralCode?: string;
-    },
-    clientIP: string,
-  ): Promise<{ rafflePosition: number }> {
-    throw new HttpException(
-      'rsvp is not enabled at this moment',
-      HttpStatus.BAD_REQUEST,
+  completeRsvp(): Promise<{ rafflePosition: number }> {
+    return Promise.reject(
+      new HttpException(
+        'rsvp is not enabled at this moment',
+        HttpStatus.BAD_REQUEST,
+      ),
     );
   }
 
-  async getRsvpCount(): Promise<{ count: number }> {
-    return { count: 0 };
+  getRsvpCount(): Promise<{ count: number }> {
+    return Promise.resolve({ count: 0 });
   }
 
   async verifyStickerToken(

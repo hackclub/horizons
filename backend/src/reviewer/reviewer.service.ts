@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma.service';
 import { Role } from '../auth/enums/role.enum';
 import { hasRole } from '../auth/roles.util';
@@ -81,7 +82,10 @@ export class ReviewerService {
    * a `ship` slice bounded by the submission date when `submissionId` is given.
    */
   async getProjectHourBreakdown(projectId: number, submissionId?: number) {
-    return this.hackatimeService.getProjectHourBreakdown(projectId, submissionId);
+    return this.hackatimeService.getProjectHourBreakdown(
+      projectId,
+      submissionId,
+    );
   }
 
   /**
@@ -157,10 +161,9 @@ export class ReviewerService {
       submissions.map((s) => s.sentToAdminById),
     );
 
-    const ticketStatuses = await computeUserTicketStatuses(
-      this.prisma,
-      [...new Set(submissions.map((s) => s.project.user.userId))],
-    );
+    const ticketStatuses = await computeUserTicketStatuses(this.prisma, [
+      ...new Set(submissions.map((s) => s.project.user.userId)),
+    ]);
 
     // Flag resubmissions the viewer previously rejected, mirroring the Slack
     // re-review ping conditions in ProjectsService.notifyReviewerOfResubmission:
@@ -381,7 +384,7 @@ export class ReviewerService {
     const renderMentions = (t: string | null | undefined) =>
       t == null
         ? t
-        : t.replace(/<@([A-Z0-9]+)>/g, (full, id) =>
+        : t.replace(/<@([A-Z0-9]+)>/g, (full: string, id: string) =>
             mentionNameMap.get(id) ? `@${mentionNameMap.get(id)}` : full,
           );
     for (const e of timeline) {
@@ -730,10 +733,12 @@ export class ReviewerService {
       // adminComment lives on the Project row — write through.
       await this.prisma.project.update({
         where: {
-          projectId: (await this.prisma.submission.findUniqueOrThrow({
-            where: { submissionId },
-            select: { projectId: true },
-          })).projectId,
+          projectId: (
+            await this.prisma.submission.findUniqueOrThrow({
+              where: { submissionId },
+              select: { projectId: true },
+            })
+          ).projectId,
         },
         data: { adminComment: dto.adminComment },
       });
@@ -776,7 +781,7 @@ export class ReviewerService {
         action: dto.approvalStatus !== undefined ? 'review' : 'update',
         newStatus: dto.approvalStatus || null,
         approvedHours: dto.approvedHours ?? null,
-        changes: auditChanges as any,
+        changes: auditChanges as Prisma.InputJsonValue,
       },
     });
 
@@ -848,7 +853,7 @@ export class ReviewerService {
             submissionId,
             adminId: reviewerId,
             action: AUDIT_ACTIONS.permReject,
-            changes: { reason } as any,
+            changes: { reason },
           },
         });
       }
@@ -965,8 +970,7 @@ export class ReviewerService {
       (priorApproved ? priorManualReduction(priorApproved) : 0);
     // Rounded to match what the verdict panel would have stored for the same
     // project, so the two approval paths can't leave different-looking figures.
-    let approvedHours =
-      dto.approvedHours ?? Math.round(autoHours * 100) / 100;
+    let approvedHours = dto.approvedHours ?? Math.round(autoHours * 100) / 100;
 
     // Approved hours are cumulative and overwrite the user's balance, so an
     // update can never land below what a previous submission already granted.
@@ -1064,7 +1068,10 @@ export class ReviewerService {
     if (!submission) {
       throw new NotFoundException(`Submission ${submissionId} not found`);
     }
-    if (submission.approvalStatus !== 'pending' || submission.reviewPassed !== null) {
+    if (
+      submission.approvalStatus !== 'pending' ||
+      submission.reviewPassed !== null
+    ) {
       throw new BadRequestException(
         'Only pending, unreviewed submissions can be sent to second review',
       );
@@ -1100,7 +1107,7 @@ export class ReviewerService {
         submissionId,
         adminId: reviewerId,
         action: AUDIT_ACTIONS.sendToAdmin,
-        changes: { note } as any,
+        changes: { note },
       },
     });
 
@@ -1120,9 +1127,7 @@ export class ReviewerService {
       throw new NotFoundException(`Submission ${submissionId} not found`);
     }
     if (!submission.sentToAdminAt) {
-      throw new BadRequestException(
-        'This submission is not in second review',
-      );
+      throw new BadRequestException('This submission is not in second review');
     }
 
     await this.prisma.submission.update({
@@ -1177,16 +1182,21 @@ export class ReviewerService {
       (await this.resolveAtMeForStorage(dto.userFeedback, reviewerId)) ?? '';
 
     const approved = dto.approved ?? true;
-    const approvedHours = dto.approvedHours ?? submission.approvedHours ?? submission.hackatimeHours ?? 0;
+    const approvedHours =
+      dto.approvedHours ??
+      submission.approvedHours ??
+      submission.hackatimeHours ??
+      0;
     const projectTitle = submission.project.projectTitle;
 
-    const frontendUrl = process.env.FRONTEND_URL || 'https://horizons.hackclub.com';
+    const frontendUrl =
+      process.env.FRONTEND_URL || 'https://horizons.hackclub.com';
     const baseUrl = /^https?:\/\//.test(frontendUrl)
       ? frontendUrl
       : `https://${frontendUrl}`;
     const projectUrl = `${baseUrl}/app/projects/${submission.projectId}`;
 
-    const blocks: any[] = [
+    const blocks: Parameters<SlackService['sendDirectMessage']>[2] = [
       {
         type: 'context',
         elements: [
@@ -1251,7 +1261,11 @@ export class ReviewerService {
         : `Your submission for "${projectTitle}" failed ship certification.${feedback ? ` Feedback: ${feedback}` : ''}`
     }`;
 
-    return this.slackService.sendDirectMessage(reviewer.slackUserId, fallbackText, blocks);
+    return this.slackService.sendDirectMessage(
+      reviewer.slackUserId,
+      fallbackText,
+      blocks,
+    );
   }
 
   /**
@@ -1284,11 +1298,7 @@ export class ReviewerService {
     });
 
     const now = new Date();
-    const dayStart = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-    );
+    const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const weekStart = new Date(dayStart);
     weekStart.setDate(weekStart.getDate() - 7);
     const thirtyDaysAgo = new Date(dayStart);
@@ -1303,7 +1313,7 @@ export class ReviewerService {
     const recentDurationsMs: number[] = [];
 
     for (const sub of submissions) {
-      const reviewerId = sub.reviewedBy!;
+      const reviewerId = sub.reviewedBy;
       allTime.set(reviewerId, (allTime.get(reviewerId) || 0) + 1);
 
       if (sub.reviewedAt && sub.reviewedAt >= weekStart) {
@@ -1329,9 +1339,7 @@ export class ReviewerService {
       where: { userId: { in: reviewerIds } },
       select: { userId: true, firstName: true, lastName: true },
     });
-    const userMap = new Map(
-      reviewerUsers.map((u) => [u.userId.toString(), u]),
-    );
+    const userMap = new Map(reviewerUsers.map((u) => [u.userId.toString(), u]));
 
     const buildLeaderboard = (bucket: Map<string, number>) =>
       [...bucket.entries()]
@@ -1339,9 +1347,7 @@ export class ReviewerService {
           const user = userMap.get(id);
           return {
             reviewerId: id,
-            name: user
-              ? `${user.firstName} ${user.lastName}`
-              : `User ${id}`,
+            name: user ? `${user.firstName} ${user.lastName}` : `User ${id}`,
             count,
           };
         })
@@ -1490,9 +1496,7 @@ export class ReviewerService {
       where: { userId: { in: reviewerIds } },
       select: { userId: true, firstName: true, lastName: true },
     });
-    const reviewerMap = new Map(
-      reviewers.map((r) => [r.userId.toString(), r]),
-    );
+    const reviewerMap = new Map(reviewers.map((r) => [r.userId.toString(), r]));
 
     const displayNameMap = await this.fetchDisplayNamesFor(
       submissions.map((s) => s.project.user),
@@ -1931,7 +1935,7 @@ export class ReviewerService {
           ? ` · *${input.approvedHours}h*`
           : '';
 
-      const blocks: any[] = [
+      const blocks: Parameters<SlackService['postToChannel']>[2] = [
         {
           type: 'header',
           text: {
@@ -1997,6 +2001,7 @@ export class ReviewerService {
       }
     } catch (error) {
       this.logger.warn(
+        // oxlint-disable-next-line typescript/no-base-to-string -- non-Error throwables are logged as-is
         `Review notification threw for submission ${input.submissionId}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }

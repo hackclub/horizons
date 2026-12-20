@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { api, type components } from '$lib/api';
-	import { ensureUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
+	import { resolve } from '$app/paths';
+	import { api, type components } from '#lib/api/index.ts';
+	import { ensureUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
 
 	type FraudQueueResponse = components['schemas']['FraudQueueResponse'];
 	type FraudProject = components['schemas']['FraudQueueProjectResponse'];
@@ -31,7 +31,7 @@
 		// already 403s, but this gives them a clearer redirect.
 		const me = await ensureUser();
 		if (me && !hasRole(me.roles, 'admin')) {
-			window.location.href = `${base}/review`;
+			window.location.href = resolve(`review`);
 			return;
 		}
 		try {
@@ -106,12 +106,8 @@
 	function matchesSearch(p: FraudProject): boolean {
 		const q = search.toLowerCase().trim();
 		if (!q) return true;
-		return (
-			p.projectTitle.toLowerCase().includes(q) ||
-			userLabel(p.user).toLowerCase().includes(q) ||
-			p.user.email.toLowerCase().includes(q) ||
-			(p.joeProjectId?.toLowerCase().includes(q) ?? false)
-		);
+
+		return p.projectTitle.toLowerCase().includes(q) || userLabel(p.user).toLowerCase().includes(q) || p.user.email.toLowerCase().includes(q) || (p.joeProjectId?.toLowerCase().includes(q) ?? false);
 	}
 
 	let inQueue = $derived(data?.inQueue.filter(matchesSearch) ?? []);
@@ -122,7 +118,7 @@
 	<div class="flex items-center justify-between px-6 py-4 bg-rv-surface border-b border-rv-border shrink-0">
 		<div class="flex items-center gap-3">
 			<a
-				href="{base}/review"
+				href="{resolve('')}/review"
 				class="text-rv-dim hover:text-rv-text text-[13px] no-underline"
 			>
 				← Back to review
@@ -214,7 +210,7 @@
 						{#each inQueue as p (p.projectId)}
 							{@const status = statusLabel(p)}
 							<a
-								href="{base}/review/{p.projectId}"
+								href="{resolve('')}/review/{p.projectId}"
 								class="flex flex-col gap-2 p-4 bg-rv-surface border border-rv-border rounded-[10px] no-underline hover:border-rv-accent hover:bg-rv-surface2 transition-all duration-150"
 							>
 								<div class="flex items-start justify-between gap-3">
@@ -297,7 +293,7 @@
 						{#each notInQueue as p (p.projectId)}
 							{@const status = statusLabel(p)}
 							<a
-								href="{base}/review/{p.projectId}"
+								href="{resolve('')}/review/{p.projectId}"
 								class="flex flex-col gap-2 p-4 bg-rv-surface border border-rv-border rounded-[10px] no-underline hover:border-rv-accent hover:bg-rv-surface2 transition-all duration-150"
 							>
 								<div class="flex items-start justify-between gap-3">

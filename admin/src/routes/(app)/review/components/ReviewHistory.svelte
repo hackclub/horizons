@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { components } from '$lib/api';
+	import type { components } from '#lib/api/index.ts';
 	type TimelineEntry = components['schemas']['TimelineEntryResponse'];
 	import { timeAgo, formatDate } from '../utils';
-	import { Skeleton } from '$lib/components';
+	import { Skeleton } from '#lib/components/index.ts';
 
 	interface Props {
 		timeline: TimelineEntry[];

@@ -1,27 +1,33 @@
 FROM node:24-alpine AS base
-RUN corepack enable && corepack prepare pnpm@latest --activate
+COPY --from=oven/bun:1.5.0-alpine /usr/local/bin/bun /usr/local/bin/bun
 
 FROM base AS builder
 WORKDIR /app
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY package.json bun.lock bunfig.toml ./
+COPY frontend/package.json ./frontend/
+COPY admin/package.json ./admin/
 COPY backend/package.json ./backend/
-RUN pnpm install --frozen-lockfile --filter backend
+COPY gateway/package.json ./gateway/
+RUN bun install --frozen-lockfile --filter backend
 COPY backend/prisma ./backend/prisma
 COPY backend/prisma.config.ts ./backend/prisma.config.ts
-RUN pnpm --filter backend exec prisma generate
+RUN cd backend && DATABASE_URL=postgresql://build@localhost/build bun run prisma:generate
 COPY backend/src ./backend/src
 COPY backend/tsconfig*.json ./backend/
 COPY backend/nest-cli.json ./backend/
-RUN pnpm --filter backend run build
+RUN cd backend && bun run build
 
 FROM base AS deps
 WORKDIR /app
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY package.json bun.lock bunfig.toml ./
+COPY frontend/package.json ./frontend/
+COPY admin/package.json ./admin/
 COPY backend/package.json ./backend/
-RUN pnpm install --frozen-lockfile --filter backend --prod
+COPY gateway/package.json ./gateway/
+RUN bun install --frozen-lockfile --filter backend --production
 COPY --from=builder /app/backend/generated ./backend/generated
 
-FROM base AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app/backend
 ENV NODE_ENV=production
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { highlightSegments } from '$lib/search';
+	import { highlightSegments } from '#lib/search.ts';
 
 	let {
 		text,

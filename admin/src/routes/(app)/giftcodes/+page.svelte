@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { api, type components } from '$lib/api';
-    import { Button, TextField, Card } from '$lib/components';
+    import { api, type components } from '#lib/api/index.ts';
+    import { Button, TextField, Card } from '#lib/components/index.ts';
 
     type GiftCodeResponse = components['schemas']['GiftCodeResponse'];
     type SendGiftCodeResult = components['schemas']['SendGiftCodeResult'];

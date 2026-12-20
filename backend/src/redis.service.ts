@@ -5,10 +5,11 @@ import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   // private client: Redis;
 
-  async onModuleInit() {
+  onModuleInit(): Promise<void> {
     console.log(
       'RedisService: Redis is disabled - using no-op implementations',
     );
+    return Promise.resolve();
     // const redisConfig = this.getRedisConfig();
     // this.client = new Redis(redisConfig);
 
@@ -123,7 +124,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   //   return config;
   // }
 
-  async onModuleDestroy() {
+  onModuleDestroy(): Promise<void> {
+    return Promise.resolve();
     // if (this.client) {
     //   await this.client.quit();
     // }
@@ -138,9 +140,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   //   }
   // }
 
-  async get(key: string): Promise<string | null> {
+  get(key: string): Promise<string | null> {
     console.log(`[Redis DISABLED] get: ${key}`);
-    return null;
+    return Promise.resolve(null);
     // if (!(await this.isRedisAvailable())) {
     //   console.warn('Redis not available, returning null for get operation');
     //   return null;
@@ -148,10 +150,11 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // return await this.client.get(key);
   }
 
-  async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
+  set(key: string, value: string, ttlSeconds?: number): Promise<void> {
     console.log(
       `[Redis DISABLED] set: ${key} = ${value.substring(0, 50)}... (ttl: ${ttlSeconds})`,
     );
+    return Promise.resolve();
     // if (!(await this.isRedisAvailable())) {
     //   console.warn('Redis not available, skipping set operation');
     //   return;
@@ -163,8 +166,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // }
   }
 
-  async del(key: string): Promise<void> {
+  del(key: string): Promise<void> {
     console.log(`[Redis DISABLED] del: ${key}`);
+    return Promise.resolve();
     // if (!(await this.isRedisAvailable())) {
     //   console.warn('Redis not available, skipping delete operation');
     //   return;
@@ -172,9 +176,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // await this.client.del(key);
   }
 
-  async exists(key: string): Promise<boolean> {
+  exists(key: string): Promise<boolean> {
     console.log(`[Redis DISABLED] exists: ${key}`);
-    return false;
+    return Promise.resolve(false);
     // if (!(await this.isRedisAvailable())) {
     //   console.warn('Redis not available, returning false for exists check');
     //   return false;
@@ -183,9 +187,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // return result === 1;
   }
 
-  async increment(key: string, ttlSeconds?: number): Promise<number> {
+  increment(key: string, ttlSeconds?: number): Promise<number> {
     console.log(`[Redis DISABLED] increment: ${key} (ttl: ${ttlSeconds})`);
-    return 0;
+    return Promise.resolve(0);
     // if (!(await this.isRedisAvailable())) {
     //   console.warn('Redis not available, skipping increment operation');
     //   return 0;
@@ -203,13 +207,13 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // }
   }
 
-  async acquireLock(
+  acquireLock(
     key: string,
     value: string,
     ttlSeconds: number,
   ): Promise<boolean> {
     console.log(`[Redis DISABLED] acquireLock: ${key} (ttl: ${ttlSeconds})`);
-    return true; // Always succeed when Redis is disabled
+    return Promise.resolve(true); // Always succeed when Redis is disabled
     // if (!(await this.isRedisAvailable())) {
     //   console.warn('Redis not available, lock acquisition failed');
     //   return false;
@@ -239,9 +243,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // }
   }
 
-  async releaseLock(key: string, value: string): Promise<boolean> {
+  releaseLock(key: string, _value: string): Promise<boolean> {
     console.log(`[Redis DISABLED] releaseLock: ${key}`);
-    return true;
+    return Promise.resolve(true);
     // if (!(await this.isRedisAvailable())) {
     //   console.warn('Redis not available, lock release failed');
     //   return false;
@@ -258,13 +262,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // return result === 1;
   }
 
-  async extendLock(
-    key: string,
-    value: string,
-    ttlSeconds: number,
-  ): Promise<boolean> {
+  extendLock(key: string, value: string, ttlSeconds: number): Promise<boolean> {
     console.log(`[Redis DISABLED] extendLock: ${key} (ttl: ${ttlSeconds})`);
-    return true;
+    return Promise.resolve(true);
     // if (!(await this.isRedisAvailable())) {
     //   console.warn('Redis not available, lock extension failed');
     //   return false;
@@ -281,9 +281,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // return result === 1;
   }
 
-  async getRedisInfo(): Promise<any> {
+  getRedisInfo(): Promise<any> {
     console.log('[Redis DISABLED] getRedisInfo');
-    return null;
+    return Promise.resolve(null);
     // try {
     //   const info = await this.client.info('server');
     //   console.log('Redis server info:', info);
@@ -294,9 +294,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     // }
   }
 
-  async testRedisCommands(): Promise<boolean> {
+  testRedisCommands(): Promise<boolean> {
     console.log('[Redis DISABLED] testRedisCommands');
-    return true;
+    return Promise.resolve(true);
     // try {
     //   // Test basic commands
     //   await this.client.ping();

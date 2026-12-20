@@ -1,25 +1,25 @@
 <script lang="ts">
-	import BG from '$lib/components/BG.svelte';
-	import BobaText from '$lib/components/BobaText.svelte';
-	import TextWave from '$lib/components/TextWave.svelte';
-	import BobaButton from '$lib/components/BobaButton.svelte';
-	import CircleIn from '$lib/components/anim/CircleIn.svelte';
-	import CircleOut from '$lib/components/anim/CircleOut.svelte';
-	import MenuItem from '$lib/components/MenuItem.svelte';
+	import BG from '#lib/components/BG.svelte';
+	import BobaText from '#lib/components/BobaText.svelte';
+	import TextWave from '#lib/components/TextWave.svelte';
+	import BobaButton from '#lib/components/BobaButton.svelte';
+	import CircleIn from '#lib/components/anim/CircleIn.svelte';
+	import CircleOut from '#lib/components/anim/CircleOut.svelte';
+	import MenuItem from '#lib/components/MenuItem.svelte';
 	import { onMount } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
-	import { api } from '$lib/api';
+	import { api } from '#lib/api/index.ts';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
-	import { createListNav, parseNavKey, isNavKey, clampIndex, navState } from '$lib/nav/wasd.svelte';
+	import { page } from '$app/state';
+	import { createListNav, parseNavKey, isNavKey, clampIndex, navState } from '#lib/nav/wasd.svelte.ts';
 
-	import hIcon from '$lib/assets/icons/h.svg';
-	import huhIcon from '$lib/assets/icons/huh.svg';
-	import yayaIcon from '$lib/assets/icons/yaya.svg';
-	import hackatimeIcon from '$lib/assets/icons/hackatime.svg';
+	import hIcon from '#lib/assets/icons/h.svg';
+	import huhIcon from '#lib/assets/icons/huh.svg';
+	import yayaIcon from '#lib/assets/icons/yaya.svg';
+	import hackatimeIcon from '#lib/assets/icons/hackatime.svg';
 
-	import type { EventConfig } from '$lib/events/types';
+	import type { EventConfig } from '#lib/events/types.ts';
 
 	let { data } = $props();
 	const config: EventConfig = data.config;
@@ -46,8 +46,8 @@
 	let isMobile = $derived(windowWidth > 0 && windowWidth < 640);
 
 	let isAuthed = $state(false);
-	let referralCode = $derived($page.url.searchParams.get('ref') ?? undefined);
-	let utmSource = $derived($page.url.searchParams.get('utm_source') ?? undefined);
+	let referralCode = $derived(page.url.searchParams.get('ref') ?? undefined);
+	let utmSource = $derived(page.url.searchParams.get('utm_source') ?? undefined);
 
 	onMount(() => {
 		const stored = localStorage.getItem('disableAnimations');
@@ -56,8 +56,8 @@
 		}
 		animationsReady = true;
 
-		api.GET('/api/user/auth/me').then(response => {
-			if (response.data && response.data.hcaId) {
+		api.GET('/api/user/auth/me').then((response) => {
+			if ((response.data as { hcaId?: string } | undefined)?.hcaId) {
 				window.location.href = '/app';
 			}
 		});
@@ -249,7 +249,7 @@
 			return;
 		}
 
-		if ((ev.key === 'Tab' && ev.shiftKey) || ev.key === 'Escape') {
+		if (ev.key === 'Tab' && ev.shiftKey || ev.key === 'Escape') {
 			ev.preventDefault();
 			if (selectedElement > 0) {
 				selectedElement--;
@@ -295,7 +295,10 @@
 	{@html `<style>:root { --layout-bg: ${config.colors.background}; --layout-dark: ${config.colors.dark}; --selected-color: ${config.colors.primary}; }</style>`}
 </svelte:head>
 
-<svelte:window onkeydown={handlePageKeydown} bind:innerWidth={windowWidth} />
+<svelte:window
+	onkeydown={handlePageKeydown}
+	bind:innerWidth={windowWidth}
+></svelte:window>
 
 {#if !animationsReady}
 	<div class="fixed inset-0 z-[9999]" style="background-color: {config.colors.text}"></div>
@@ -306,7 +309,15 @@
 	{/if}
 {/if}
 
-<BG class="flex flex-col overflow-hidden" {disableAnimations} --bg-color={config.colors.background} backgroundImage={config.background?.image} backgroundPattern={config.background?.pattern ?? true} backgroundOpacity={config.background?.opacity ?? 0.5} patternBlend={config.background?.['mix-blend-mode']}>
+<BG
+	class="flex flex-col overflow-hidden"
+	disableAnimations={disableAnimations}
+	--bg-color={config.colors.background}
+	backgroundImage={config.background?.image}
+	backgroundPattern={config.background?.pattern ?? true}
+	backgroundOpacity={config.background?.opacity ?? 0.5}
+	patternBlend={config.background?.['mix-blend-mode']}
+>
 	{#if !activated}
 		<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 		<div class="flex-1 flex flex-col justify-center absolute inset-0 cursor-pointer" onclick={() => {
@@ -339,8 +350,23 @@
 			</div>
 
 			{#if !isTransitioning}
-				<div class="flex flex-col items-center justify-center px-4 sm:px-16 mt-8" out:fade={{ duration: disableAnimations ? 0 : 300, delay: disableAnimations ? 0 : 100 }}>
-					<BobaButton text={isMobile ? config.buttonTextMobile : config.buttonText} fontSize={isMobile ? 22 : 32} fallbackWidth={isMobile ? 186 : 360} {pressed} className="select-none" wave {disableAnimations} textColor={config.buttonColor} />
+				<div
+					class="flex flex-col items-center justify-center px-4 sm:px-16 mt-8"
+					out:fade={{
+						duration: disableAnimations ? 0 : 300,
+						delay: disableAnimations ? 0 : 100
+					}}
+				>
+					<BobaButton
+						text={isMobile ? config.buttonTextMobile : config.buttonText}
+						fontSize={isMobile ? 22 : 32}
+						fallbackWidth={isMobile ? 186 : 360}
+						pressed={pressed}
+						className="select-none"
+						wave
+						disableAnimations={disableAnimations}
+						textColor={config.buttonColor}
+					/>
 				</div>
 			{/if}
 		</div>
@@ -382,7 +408,7 @@
 							chevron
 							selected={nav.selectedIndex === 0}
 							preserveIcon
-							{disableAnimations}
+							disableAnimations={disableAnimations}
 							onclick={() => activateJoinNow('')}
 						>
 							{#snippet icon()}
@@ -398,7 +424,7 @@
 							chevron
 							selected={nav.selectedIndex === 0}
 							preserveIcon
-							{disableAnimations}
+							disableAnimations={disableAnimations}
 							showSignup={!isMobile}
 							bind:email={signupEmail}
 							bind:emailFocused={signupEmailFocused}
@@ -420,7 +446,7 @@
 						subtitle={config.menu[1]?.subtitle ?? 'LEARN MORE ABOUT THE EVENT!'}
 						selected={nav.selectedIndex === 1}
 						preserveIcon
-						{disableAnimations}
+						disableAnimations={disableAnimations}
 						onclick={() => handleMenuAction(config.menu[1])}
 					>
 						{#snippet icon()}
@@ -432,8 +458,20 @@
 				</div>
 			</div>
 
-			<div in:fly={{ y: disableAnimations ? 0 : 20, duration: disableAnimations ? 0 : 300, delay: disableAnimations ? 0 : 800 }} class="hidden sm:flex justify-center absolute bottom-4 left-0 right-0">
-				<BobaText text={config.footerHint} fontSize={30} wave {disableAnimations} />
+			<div
+				in:fly={{
+					y: disableAnimations ? 0 : 20,
+					duration: disableAnimations ? 0 : 300,
+					delay: disableAnimations ? 0 : 800
+				}}
+				class="hidden sm:flex justify-center absolute bottom-4 left-0 right-0"
+			>
+				<BobaText
+					text={config.footerHint}
+					fontSize={30}
+					wave
+					disableAnimations={disableAnimations}
+				/>
 			</div>
 
 			<button
@@ -441,7 +479,11 @@
 				class="absolute bottom-0 left-4 bg-transparent border-none cursor-pointer opacity-60 hover:opacity-100 transition-opacity duration-200"
 				onclick={() => { activated = false; isTransitioning = false; }}
 			>
-				<BobaText text="< BACK" fontSize={24} {disableAnimations} />
+				<BobaText
+					text="< BACK"
+					fontSize={24}
+					disableAnimations={disableAnimations}
+				/>
 			</button>
 		</div>
 	{/if}

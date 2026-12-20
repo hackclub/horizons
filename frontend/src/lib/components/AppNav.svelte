@@ -2,13 +2,13 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { api } from '$lib/api';
-	import { userStore } from '$lib/store/userCache';
-	import { announcements, unreadCount } from '$lib/store/announcementsCache';
-	import { settings, settingsOpen, highPerf } from '$lib/store/settingsCache';
-	import { music, playerOpen } from '$lib/store/musicCache';
+	import { api } from '#lib/api/index.ts';
+	import { userStore } from '#lib/store/userCache.ts';
+	import { announcements, unreadCount } from '#lib/store/announcementsCache.ts';
+	import { settings, settingsOpen, highPerf } from '#lib/store/settingsCache.ts';
+	import { music, playerOpen } from '#lib/store/musicCache.ts';
 	import PulseDot from './announcements/PulseDot.svelte';
-	import type { InputPromptType } from '$lib/input';
+	import type { InputPromptType } from '#lib/input.ts';
 
 	type Segment = { type: 'input'; value: InputPromptType } | { type: 'text'; value: string };
 

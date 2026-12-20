@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { api } from '$lib/api';
+import { api } from '#lib/api/index.ts';
 
 const STREAK_REFRESH_KEY = 'streak:last-refresh';
 const STREAK_REFRESH_COOLDOWN_MS = 30 * 60 * 1000;

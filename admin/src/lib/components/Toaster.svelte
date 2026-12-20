@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fly, fade } from 'svelte/transition';
-	import { toasts, removeToast, type Toast } from '$lib/toastStore';
+	import { toasts, removeToast, type Toast } from '#lib/toastStore.ts';
 
 	function variantClass(t: Toast): string {
 		switch (t.variant) {

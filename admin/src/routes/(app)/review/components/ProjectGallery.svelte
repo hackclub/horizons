@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { base } from '$app/paths';
-	import { type components } from '$lib/api';
-	import { ensureUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
-	import { getFraudRejected, getEvents, getPriorityQueue, getPastReviews } from '$lib/reviewCache';
-	import { mostUpcomingEventSlug } from '$lib/events';
+	import { resolve } from '$app/paths';
+	import { type components } from '#lib/api/index.ts';
+	import { ensureUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
+	import { getFraudRejected, getEvents, getPriorityQueue, getPastReviews } from '#lib/reviewCache.ts';
+	import { mostUpcomingEventSlug } from '#lib/events.ts';
 	import { timeAgo, waitingFor } from '../utils';
-	import { Skeleton, Highlight } from '$lib/components';
-	import { matchesScopedQuery } from '$lib/search';
-	import { LayoutGrid, List, ChevronRight } from 'lucide-svelte';
+	import { Skeleton, Highlight } from '#lib/components/index.ts';
+	import { matchesScopedQuery } from '#lib/search.ts';
+	import { LayoutGrid, List, ChevronRight } from '@lucide/svelte';
 	type QueueItem = components['schemas']['QueueItemResponse'];
 	type PastReview = components['schemas']['PastReviewEntry'];
 	type FraudRejected = components['schemas']['FraudRejectedEntry'];
@@ -144,19 +144,19 @@
 	$effect(() => {
 		const q = searchQuery;
 		if (q === appliedSearch) return;
-		const timer = setTimeout(() => (appliedSearch = q), 200);
+		const timer = setTimeout(() => appliedSearch = q, 200);
 		return () => clearTimeout(timer);
 	});
 
 	// Persist sort and fraud-filter selections across navigation for the same
 	// reason as the type/event filters above — reviewers shouldn't have to
 	// re-pick after every round trip into a project.
-	type SortOrder =
-		| 'longest-wait'
-		| 'shortest-wait'
-		| 'most-hours'
-		| 'least-hours'
-		| 'random';
+	type SortOrder = 
+		'longest-wait' |
+		'shortest-wait' |
+		'most-hours' |
+		'least-hours' |
+		'random';
 	const SORT_ORDERS: readonly SortOrder[] = [
 		'longest-wait',
 		'shortest-wait',
@@ -424,25 +424,22 @@
 			selectedEvents.size === 0 ||
 			selectedEvents.has(s.eventSlug ?? NO_EVENT_SENTINEL);
 		const eventTitle = s.eventSlug
-			? (events.find((e) => e.slug === s.eventSlug)?.title ?? s.eventSlug)
+			? events.find((e) => e.slug === s.eventSlug)?.title ?? s.eventSlug
 			: '';
-		return (
-			matchesType &&
-			matchesEvent &&
-			matchesScopedQuery(
-				{
-					title: s.title,
-					author: s.author,
-					slack: s.slack ?? '',
-					event: eventTitle,
-					type: `${s.type}\n${formatTypeName(s.type)}`,
-					// Bare number, "#123" form, and the Joe project id — a pasted
-					// Joe link resolves via normalizeSearchQuery.
+
+		return matchesType && matchesEvent && matchesScopedQuery(
+			{
+				title: s.title,
+				author: s.author,
+				slack: s.slack ?? '',
+				event: eventTitle,
+				type: `${s.type}\n${formatTypeName(s.type)}`,
+				// Bare number, "#123" form, and the Joe project id — a pasted
+				// Joe link resolves via normalizeSearchQuery.
 					id: `${s.id}\n#${s.id}\n${s.joeProjectId ?? ''}`,
-				},
-				searchField,
-				appliedSearch,
-			)
+			},
+			searchField,
+			appliedSearch
 		);
 	}
 
@@ -524,26 +521,23 @@
 					(!rereviewFilter || !!item.myRereview),
 			)
 			.sort((a, b) => {
-				if (sortOrder === 'random') {
-					return (
-						(randomRanks.get(a.submissionId) ?? 0) -
-						(randomRanks.get(b.submissionId) ?? 0)
-					);
-				}
-				if (sortOrder === 'most-hours' || sortOrder === 'least-hours') {
-					// Submissions without recorded hours sink to the bottom regardless of direction
-					// so reviewers always see real values first.
-					const aH = a.hackatimeHours;
-					const bH = b.hackatimeHours;
-					if (aH == null && bH == null) return 0;
-					if (aH == null) return 1;
-					if (bH == null) return -1;
-					return sortOrder === 'most-hours' ? bH - aH : aH - bH;
-				}
-				// createdAt is the submission timestamp, so this sorts by wait time, not project age.
-				const aT = new Date(a.createdAt).getTime();
-				const bT = new Date(b.createdAt).getTime();
-				return sortOrder === 'longest-wait' ? aT - bT : bT - aT;
+		if (sortOrder === 'random') {
+			return (randomRanks.get(a.submissionId) ?? 0) - (randomRanks.get(b.submissionId) ?? 0);
+		}
+		if (sortOrder === 'most-hours' || sortOrder === 'least-hours') {
+			// Submissions without recorded hours sink to the bottom regardless of direction
+			// so reviewers always see real values first.
+			const aH = a.hackatimeHours;
+			const bH = b.hackatimeHours;
+			if (aH == null && bH == null) return 0;
+			if (aH == null) return 1;
+			if (bH == null) return -1;
+			return sortOrder === 'most-hours' ? bH - aH : aH - bH;
+		}
+		// createdAt is the submission timestamp, so this sorts by wait time, not project age.
+		const aT = new Date(a.createdAt).getTime();
+		const bT = new Date(b.createdAt).getTime();
+		return sortOrder === 'longest-wait' ? aT - bT : bT - aT;
 			}),
 	);
 
@@ -600,28 +594,8 @@
 		return [...map.values()];
 	}
 
-	let myPastReviews = $derived(
-		dedupeByProject(
-			pastReviews.filter(
-				(r) =>
-					currentReviewerId !== null &&
-					r.reviewerId === String(currentReviewerId) &&
-					matchesFilters(
-						searchSubject(r.projectId, r.projectTitle, r.projectType, r.user, r.joeProjectId),
-					),
-			),
-		),
-	);
-
-	let allPastReviews = $derived(
-		dedupeByProject(
-			pastReviews.filter((r) =>
-				matchesFilters(
-					searchSubject(r.projectId, r.projectTitle, r.projectType, r.user, r.joeProjectId),
-				),
-			),
-		),
-	);
+	let myPastReviews = $derived(dedupeByProject(pastReviews.filter((r) => currentReviewerId !== null && r.reviewerId === String(currentReviewerId) && matchesFilters(searchSubject(r.projectId, r.projectTitle, r.projectType, r.user, r.joeProjectId)))));
+	let allPastReviews = $derived(dedupeByProject(pastReviews.filter((r) => matchesFilters(searchSubject(r.projectId, r.projectTitle, r.projectType, r.user, r.joeProjectId)))));
 
 	// Fraud-rejected projects are noisy and irrelevant to day-to-day triage —
 	// only surface them when the reviewer is actively searching, so the
@@ -753,9 +727,10 @@
 			{/each}
 
 			{#if selectedTypes.size > 0}
-				<button class="py-1.5 px-3.5 rounded-[20px] border border-rv-border bg-transparent text-rv-dim text-[12px] font-inherit cursor-pointer underline hover:text-rv-text" onclick={() => (selectedTypes = new Set())}>
-					Clear filters
-				</button>
+				<button
+					class="py-1.5 px-3.5 rounded-[20px] border border-rv-border bg-transparent text-rv-dim text-[12px] font-inherit cursor-pointer underline hover:text-rv-text"
+					onclick={() => selectedTypes = new Set()}
+				>Clear filters</button>
 			{/if}
 		</div>
 
@@ -779,9 +754,10 @@
 				</button>
 
 				{#if selectedEvents.size > 0}
-					<button class="py-1.5 px-3.5 rounded-[20px] border border-rv-border bg-transparent text-rv-dim text-[12px] font-inherit cursor-pointer underline hover:text-rv-text" onclick={() => (selectedEvents = new Set())}>
-						Clear event filter
-					</button>
+					<button
+						class="py-1.5 px-3.5 rounded-[20px] border border-rv-border bg-transparent text-rv-dim text-[12px] font-inherit cursor-pointer underline hover:text-rv-text"
+						onclick={() => selectedEvents = new Set()}
+					>Clear event filter</button>
 				{/if}
 			</div>
 		{/if}
@@ -801,16 +777,20 @@
 				
 				<div class="flex items-center bg-rv-surface2 border border-rv-border rounded-lg p-0.5 select-none shrink-0">
 					<button
-						class="p-1 rounded-md transition-all duration-150 cursor-pointer {viewMode === 'grid' ? 'bg-rv-surface border border-rv-border/30 text-rv-accent' : 'border border-transparent text-rv-dim hover:text-rv-text'}"
-						onclick={() => (viewMode = 'grid')}
+						class="p-1 rounded-md transition-all duration-150 cursor-pointer {viewMode === 'grid'
+							? 'bg-rv-surface border border-rv-border/30 text-rv-accent'
+							: 'border border-transparent text-rv-dim hover:text-rv-text'}"
+						onclick={() => viewMode = 'grid'}
 						title="Grid View"
 						aria-label="Grid View"
 					>
 						<LayoutGrid class="w-4 h-4" />
 					</button>
 					<button
-						class="p-1 rounded-md transition-all duration-150 cursor-pointer {viewMode === 'list' ? 'bg-rv-surface border border-rv-border/30 text-rv-accent' : 'border border-transparent text-rv-dim hover:text-rv-text'}"
-						onclick={() => (viewMode = 'list')}
+						class="p-1 rounded-md transition-all duration-150 cursor-pointer {viewMode === 'list'
+							? 'bg-rv-surface border border-rv-border/30 text-rv-accent'
+							: 'border border-transparent text-rv-dim hover:text-rv-text'}"
+						onclick={() => viewMode = 'list'}
 						title="List View"
 						aria-label="List View"
 					>
@@ -821,29 +801,29 @@
 			<div class="flex flex-wrap gap-2 items-center mb-3">
 				<span class="text-[11px] text-rv-dim">Sort</span>
 				<button
-					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {sortOrder === 'longest-wait' ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (sortOrder = 'longest-wait')}
-				>
-					Longest wait
-				</button>
+					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {sortOrder === 'longest-wait'
+						? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => sortOrder = 'longest-wait'}
+				>Longest wait</button>
 				<button
-					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {sortOrder === 'shortest-wait' ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (sortOrder = 'shortest-wait')}
-				>
-					Shortest wait
-				</button>
+					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {sortOrder === 'shortest-wait'
+						? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => sortOrder = 'shortest-wait'}
+				>Shortest wait</button>
 				<button
-					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {sortOrder === 'most-hours' ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (sortOrder = 'most-hours')}
-				>
-					Most hours
-				</button>
+					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {sortOrder === 'most-hours'
+						? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => sortOrder = 'most-hours'}
+				>Most hours</button>
 				<button
-					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {sortOrder === 'least-hours' ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (sortOrder = 'least-hours')}
-				>
-					Least hours
-				</button>
+					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {sortOrder === 'least-hours'
+						? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => sortOrder = 'least-hours'}
+				>Least hours</button>
 				<button
 					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {sortOrder === 'random' ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
 					onclick={() => {
@@ -857,8 +837,10 @@
 
 				<span class="text-[11px] text-rv-dim ml-3">Priority</span>
 				<button
-					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {priorityQueueFilter ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (priorityQueueFilter = !priorityQueueFilter)}
+					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {priorityQueueFilter
+						? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => priorityQueueFilter = !priorityQueueFilter}
 					title="Show only projects in the priority-review queue"
 				>
 					Priority queue{priorityQueue.size > 0 ? ` (${priorityQueue.size})` : ''}
@@ -866,8 +848,10 @@
 
 				<span class="text-[11px] text-rv-dim ml-3">Re-reviews</span>
 				<button
-					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {rereviewFilter ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (rereviewFilter = !rereviewFilter)}
+					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {rereviewFilter
+						? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => rereviewFilter = !rereviewFilter}
 					title="Show only resubmissions of projects you previously rejected"
 				>
 					My re-reviews{myRereviewCount > 0 ? ` (${myRereviewCount})` : ''}
@@ -875,34 +859,32 @@
 
 				<span class="text-[11px] text-rv-dim ml-3">Fraud</span>
 				<button
-					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {fraudFilter === 'all' ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (fraudFilter = 'all')}
-				>
-					All
-				</button>
+					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {fraudFilter === 'all'
+						? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => fraudFilter = 'all'}
+				>All</button>
 				<button
-					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {fraudFilter === 'reviewed' ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (fraudFilter = 'reviewed')}
-				>
-					Reviewed
-				</button>
+					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {fraudFilter === 'reviewed'
+						? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => fraudFilter = 'reviewed'}
+				>Reviewed</button>
 				<button
-					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {fraudFilter === 'unreviewed' ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-					onclick={() => (fraudFilter = 'unreviewed')}
-				>
-					Unreviewed
-				</button>
+					class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {fraudFilter === 'unreviewed'
+						? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+						: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+					onclick={() => fraudFilter = 'unreviewed'}
+				>Unreviewed</button>
 
 				<span class="text-[11px] text-rv-dim ml-3">Ticket</span>
 				{#each [['bought', 'Bought'], ['not-bought', "Hasn't bought"], ['can-buy-if-approved', 'Can buy if approved']] as [value, label]}
 					<button
-						class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {ticketFilter === value ? 'bg-rv-tag-bg border-rv-accent text-rv-accent' : 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
-						onclick={() =>
-							(ticketFilter =
-								ticketFilter === value ? 'all' : (value as TicketFilter))}
-					>
-						{label}
-					</button>
+						class="py-1.5 px-3.5 rounded-[20px] border text-[12px] font-inherit cursor-pointer transition-all duration-150 {ticketFilter === value
+							? 'bg-rv-tag-bg border-rv-accent text-rv-accent'
+							: 'border-rv-border bg-rv-surface2 text-rv-dim hover:border-rv-accent hover:text-rv-text'}"
+						onclick={() => ticketFilter = ticketFilter === value ? 'all' : value as TicketFilter}
+					>{label}</button>
 				{/each}
 
 			</div>
@@ -921,84 +903,109 @@
 							</div>
 						{/each}
 					{:else}
-					{#each filteredItems as item (item.submissionId)}
+						{#each filteredItems as item (item.submissionId)}
 						{@const activeOtherClaim =
 							item.claim && !item.claim.isMine && !item.claim.isStale
 								? item.claim
 								: null}
-						<a
-							href="{base}/review/{item.project.projectId}"
-							class="flex flex-col gap-1.5 p-5 bg-rv-surface border rounded-[10px] cursor-pointer transition-all duration-150 text-left no-underline font-inherit color-inherit hover:bg-rv-surface2 {activeOtherClaim ? 'border-yellow-500/50 hover:border-yellow-500' : 'border-rv-border hover:border-rv-accent'}"
-							title={activeOtherClaim ? `Currently being reviewed by ${activeOtherClaim.firstName} ${activeOtherClaim.lastName}` : undefined}
-						>
-							<p class="text-[15px] font-semibold text-rv-text m-0">
+							<a
+								href="{resolve('')}/review/{item.project.projectId}"
+								class="flex flex-col gap-1.5 p-5 bg-rv-surface border rounded-[10px] cursor-pointer transition-all duration-150 text-left no-underline font-inherit color-inherit hover:bg-rv-surface2 {activeOtherClaim
+									? 'border-yellow-500/50 hover:border-yellow-500'
+									: 'border-rv-border hover:border-rv-accent'}"
+								title={activeOtherClaim
+									? `Currently being reviewed by ${activeOtherClaim.firstName} ${activeOtherClaim.lastName}`
+									: undefined}
+							>
+								<p class="text-[15px] font-semibold text-rv-text m-0">
 								<Highlight text={item.project.projectTitle} query={appliedSearch} />
 								<span class="text-[11px] font-normal text-rv-dim"><Highlight text={`#${item.project.projectId}`} query={appliedSearch} /></span>
-							</p>
-							<p class="text-[13px] text-rv-dim m-0">
+								</p>
+								<p class="text-[13px] text-rv-dim m-0">
 								<Highlight text={userLabel(item.project.user)} query={appliedSearch} />{#if slackSuffix(item.project.user)}
 									· <Highlight text={slackSuffix(item.project.user)!} query={appliedSearch} />{/if}
-							</p>
-							<div class="flex items-center gap-1.5 flex-wrap mt-1">
+								</p>
+								<div class="flex items-center gap-1.5 flex-wrap mt-1">
 								<span class="inline-block py-0.75 px-2.5 bg-rv-tag-bg text-rv-accent rounded-xl text-[11px]">{formatTypeName(item.project.projectType)}</span>
-								{#if item.hackatimeHours != null}
-									<span
-										class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] border bg-rv-tag-bg text-rv-dim border-rv-border"
-										title="Hackatime hours submitted for this project"
+									{#if item.hackatimeHours != null}
+										<span
+											class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] border bg-rv-tag-bg text-rv-dim border-rv-border"
+											title="Hackatime hours submitted for this project"
 									>
 										{item.hackatimeHours.toFixed(1)}h
 									</span>
-								{/if}
-								<span
-									class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] border {waitingPillClass(item.createdAt)}"
-									title="Submitted {new Date(item.createdAt).toLocaleString()}"
-								>
-									<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-										<circle cx="12" cy="12" r="10" />
-										<polyline points="12 6 12 12 16 14" />
-									</svg>
-									Waiting {waitingFor(item.createdAt)}
-								</span>
-								{#if activeOtherClaim}
+									{/if}
+									<span
+										class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] border {waitingPillClass(item.createdAt)}"
+										title="Submitted {new Date(item.createdAt).toLocaleString()}"
+									>
+										<svg
+											class="w-3 h-3"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											aria-hidden="true"
+										>
+											<circle cx="12" cy="12" r="10"></circle>
+											<polyline points="12 6 12 12 16 14"></polyline>
+										</svg>
+										Waiting {waitingFor(item.createdAt)}
+									</span>
+									{#if activeOtherClaim}
 									<span class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-yellow-500/15 text-yellow-600 border border-yellow-500/40">
 										<span class="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-pulse"></span>
-										Reviewing: {activeOtherClaim.firstName} {activeOtherClaim.lastName}
-									</span>
-								{:else if item.claim?.isMine}
+											Reviewing: {activeOtherClaim.firstName} {activeOtherClaim.lastName}
+										</span>
+									{:else if item.claim?.isMine}
 									<span class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-rv-tag-bg text-rv-accent border border-rv-accent/40">
 										Open in your tab
 									</span>
-								{/if}
-								{#if priorityQueue.has(item.project.projectId)}
+									{/if}
+									{#if priorityQueue.has(item.project.projectId)}
 									<span class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-amber-500/15 text-amber-600 border border-amber-500/40">
 										Priority
 									</span>
-								{/if}
-								{#if item.myRereview}
-									<span
-										class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-purple-500/15 text-purple-500 border border-purple-500/40"
-										title={rereviewTitle(item)}
-									>
-										<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-											<polyline points="23 4 23 10 17 10" />
-											<polyline points="1 20 1 14 7 14" />
-											<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-										</svg>
-										Your re-review
-									</span>
-								{/if}
-							</div>
-							{#if priorityQueue.has(item.project.projectId)}
-								{@const pq = priorityQueue.get(item.project.projectId)!}
+									{/if}
+									{#if item.myRereview}
+										<span
+											class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-purple-500/15 text-purple-500 border border-purple-500/40"
+											title={rereviewTitle(item)}
+										>
+											<svg
+												class="w-3 h-3"
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+											>
+												<polyline points="23 4 23 10 17 10"></polyline>
+												<polyline points="1 20 1 14 7 14"></polyline>
+
+												<path
+													d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"
+												></path>
+											</svg>
+											Your re-review
+										</span>
+									{/if}
+								</div>
+								{#if priorityQueue.has(item.project.projectId)}
+									{@const pq = priorityQueue.get(item.project.projectId)!}
 								<div class="mt-0.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[12px] leading-snug text-amber-700 dark:text-amber-300">
 									<span class="font-semibold">Priority{#if pq.decidedBy} · {pq.decidedBy}{/if}</span>
 									{#if pq.reason}<p class="mt-0.5 whitespace-pre-line wrap-break-word">{pq.reason}</p>{/if}
-								</div>
-							{/if}
-						</a>
-					{:else}
+									</div>
+								{/if}
+							</a>
+						{:else}
 						<p class="col-span-full text-center text-rv-dim py-6 text-sm">No projects match your filters.</p>
-					{/each}
+						{/each}
 					{/if}
 				</div>
 			{:else}
@@ -1030,7 +1037,7 @@
 							{#each filteredItems as item (item.submissionId)}
 								{@const activeOtherClaim = item.claim && !item.claim.isMine && !item.claim.isStale ? item.claim : null}
 								<a
-									href="{base}/review/{item.project.projectId}"
+									href="{resolve('')}/review/{item.project.projectId}"
 									class="grid grid-cols-[minmax(150px,2fr)_minmax(100px,1.5fr)_minmax(100px,1fr)_minmax(100px,1.2fr)_minmax(100px,1fr)_80px_minmax(120px,1.5fr)] gap-3 items-center p-3 border-b border-rv-border last:border-b-0 cursor-pointer transition-all duration-150 no-underline text-inherit hover:bg-rv-surface2 {activeOtherClaim ? 'bg-yellow-500/5' : ''}"
 									title={activeOtherClaim ? `Currently being reviewed by ${activeOtherClaim.firstName} ${activeOtherClaim.lastName}` : undefined}
 								>
@@ -1049,10 +1056,22 @@
 													onclick={(e) => e.stopPropagation()}
 												>
 													<span>Demo</span>
-													<svg class="w-3 h-3 text-rv-dim/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-														<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-														<polyline points="15 3 21 3 21 9" />
-														<line x1="10" y1="14" x2="21" y2="3" />
+
+													<svg
+														class="w-3 h-3 text-rv-dim/60"
+														viewBox="0 0 24 24"
+														fill="none"
+														stroke="currentColor"
+														stroke-width="2"
+														stroke-linecap="round"
+														stroke-linejoin="round"
+													>
+														<path
+															d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+														></path>
+
+														<polyline points="15 3 21 3 21 9"></polyline>
+														<line x1="10" y1="14" x2="21" y2="3"></line>
 													</svg>
 												</a>
 											{/if}
@@ -1070,10 +1089,22 @@
 														onclick={(e) => e.stopPropagation()}
 													>
 														<span>Readme</span>
-														<svg class="w-3 h-3 text-rv-dim/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-															<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-															<polyline points="15 3 21 3 21 9" />
-															<line x1="10" y1="14" x2="21" y2="3" />
+
+														<svg
+															class="w-3 h-3 text-rv-dim/60"
+															viewBox="0 0 24 24"
+															fill="none"
+															stroke="currentColor"
+															stroke-width="2"
+															stroke-linecap="round"
+															stroke-linejoin="round"
+														>
+															<path
+																d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+															></path>
+
+															<polyline points="15 3 21 3 21 9"></polyline>
+															<line x1="10" y1="14" x2="21" y2="3"></line>
 														</svg>
 													</a>
 												{/if}
@@ -1086,8 +1117,13 @@
 									</div>
 									<div class="truncate">
 										{#if item.project.user.eventSlug}
-											<span class="inline-block py-0.5 px-2 bg-rv-surface2 text-rv-dim rounded text-[11px] border border-rv-border truncate max-w-full">
-												<Highlight text={events.find(e => e.slug === item.project.user.eventSlug)?.title || item.project.user.eventSlug} query={appliedSearch} />
+											<span
+												class="inline-block py-0.5 px-2 bg-rv-surface2 text-rv-dim rounded text-[11px] border border-rv-border truncate max-w-full"
+											>
+												<Highlight
+													text={events.find((e) => e.slug === item.project.user.eventSlug)?.title || item.project.user.eventSlug}
+													query={appliedSearch}
+												/>
 											</span>
 										{:else}
 											<span class="text-[11px] text-rv-dim/50">—</span>
@@ -1099,10 +1135,21 @@
 										</span>
 									</div>
 									<div class="truncate flex items-center">
-										<span class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] border {waitingPillClass(item.createdAt)} whitespace-nowrap">
-											<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-												<circle cx="12" cy="12" r="10" />
-												<polyline points="12 6 12 12 16 14" />
+										<span
+											class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] border {waitingPillClass(item.createdAt)} whitespace-nowrap"
+										>
+											<svg
+												class="w-3 h-3 shrink-0"
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+											>
+												<circle cx="12" cy="12" r="10"></circle>
+												<polyline points="12 6 12 12 16 14"></polyline>
 											</svg>
 											{waitingFor(item.createdAt)}
 										</span>
@@ -1180,7 +1227,7 @@
 				<div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] content-start gap-4">
 					{#each adminQueueItems as item (item.submissionId)}
 						<a
-							href="{base}/review/{item.project.projectId}"
+							href="{resolve('')}/review/{item.project.projectId}"
 							class="flex flex-col gap-1.5 p-5 bg-rv-surface border border-amber-500/40 rounded-[10px] cursor-pointer transition-all duration-150 text-left no-underline font-inherit hover:border-amber-500 hover:bg-rv-surface2"
 						>
 							<p class="text-[15px] font-semibold text-rv-text m-0">
@@ -1205,9 +1252,18 @@
 									class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] border {waitingPillClass(item.createdAt)}"
 									title="Submitted {new Date(item.createdAt).toLocaleString()}"
 								>
-									<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-										<circle cx="12" cy="12" r="10" />
-										<polyline points="12 6 12 12 16 14" />
+									<svg
+										class="w-3 h-3"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+									>
+										<circle cx="12" cy="12" r="10"></circle>
+										<polyline points="12 6 12 12 16 14"></polyline>
 									</svg>
 									Waiting {waitingFor(item.createdAt)}
 								</span>
@@ -1235,7 +1291,7 @@
 				<div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] content-start gap-4">
 					{#each filteredFraudRejected as item (item.submissionId)}
 						<a
-							href="{base}/review/{item.projectId}"
+							href="{resolve('')}/review/{item.projectId}"
 							class="flex flex-col gap-1.5 p-5 bg-rv-surface border border-red-500/40 rounded-[10px] cursor-pointer transition-all duration-150 text-left no-underline font-inherit hover:border-red-500 hover:bg-rv-surface2"
 						>
 							<p class="text-[15px] font-semibold text-rv-text m-0">
@@ -1247,7 +1303,10 @@
 									· <Highlight text={slackSuffix(item.user)!} query={appliedSearch} />{/if}
 							</p>
 							<div class="flex items-center gap-1.5 flex-wrap mt-1">
-								<span class="inline-block py-0.75 px-2.5 bg-rv-tag-bg text-rv-accent rounded-xl text-[11px]">{formatTypeName(item.projectType)}</span>
+								<span
+									class="inline-block py-0.75 px-2.5 bg-rv-tag-bg text-rv-accent rounded-xl text-[11px]"
+								>{formatTypeName(item.projectType)}</span>
+
 								<span
 									class="inline-flex items-center gap-1 py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-red-500/15 text-red-500 border border-red-500/40"
 									title="Silently rejected by fraud — user sees this as still pending."
@@ -1279,58 +1338,70 @@
 				</h2>
 			</button>
 			{#if myExpanded}
-			{#if pastReviewsLoading}
-				<p class="text-rv-dim py-6 text-sm">Loading past reviews…</p>
-			{:else}
+				{#if pastReviewsLoading}
+					<p class="text-rv-dim py-6 text-sm">Loading past reviews…</p>
+				{:else}
 				<div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] content-start gap-4">
-					{#each myPastReviews as review (review.submissionId)}
-						<a
-							href="{base}/review/{review.projectId}"
-							class="flex flex-col gap-1.5 p-5 bg-rv-surface border border-rv-border rounded-[10px] cursor-pointer transition-all duration-150 text-left no-underline font-inherit hover:border-rv-accent hover:bg-rv-surface2"
-						>
-							<p class="text-[15px] font-semibold text-rv-text m-0">
-								<Highlight text={review.projectTitle} query={appliedSearch} />
+						{#each myPastReviews as review (review.submissionId)}
+							<a
+								href="{resolve('')}/review/{review.projectId}"
+								class="flex flex-col gap-1.5 p-5 bg-rv-surface border border-rv-border rounded-[10px] cursor-pointer transition-all duration-150 text-left no-underline font-inherit hover:border-rv-accent hover:bg-rv-surface2"
+							>
+								<p class="text-[15px] font-semibold text-rv-text m-0">
+									<Highlight text={review.projectTitle} query={appliedSearch} />
 								<span class="text-[11px] font-normal text-rv-dim"><Highlight text={`#${review.projectId}`} query={appliedSearch} /></span>
-							</p>
-							<p class="text-[13px] text-rv-dim m-0">
+								</p>
+								<p class="text-[13px] text-rv-dim m-0">
 								<Highlight text={userLabel(review.user)} query={appliedSearch} />{#if slackSuffix(review.user)}
 									· <Highlight text={slackSuffix(review.user)!} query={appliedSearch} />{/if}
-							</p>
-							<div class="flex items-center gap-1.5 flex-wrap mt-1">
-								{#if review.reviewPassed !== null}
-									<span
-										class="inline-flex items-center gap-1.5 py-0.5 px-2 rounded-xl text-[11px] font-semibold border bg-yellow-500/15 text-yellow-600 border-yellow-500/40"
-										title="Reviewer has already voted on this project's latest review."
-									>
-										<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-											<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-											<line x1="12" y1="9" x2="12" y2="13" />
-											<line x1="12" y1="17" x2="12.01" y2="17" />
-										</svg>
-										Already {review.reviewPassed ? 'Approved' : 'Rejected'}
-									</span>
-								{/if}
-								{#if review.reviewCount > 1}
-									<span
-										class="py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-rv-tag-bg text-rv-accent"
-										title="This project has {review.reviewCount} reviewed submissions. Latest shown."
+								</p>
+								<div class="flex items-center gap-1.5 flex-wrap mt-1">
+									{#if review.reviewPassed !== null}
+										<span
+											class="inline-flex items-center gap-1.5 py-0.5 px-2 rounded-xl text-[11px] font-semibold border bg-yellow-500/15 text-yellow-600 border-yellow-500/40"
+											title="Reviewer has already voted on this project's latest review."
+										>
+											<svg
+												class="w-3 h-3"
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2.5"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+											>
+												<path
+													d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+												></path>
+
+												<line x1="12" y1="9" x2="12" y2="13"></line>
+												<line x1="12" y1="17" x2="12.01" y2="17"></line>
+											</svg>
+											Already {review.reviewPassed ? 'Approved' : 'Rejected'}
+										</span>
+									{/if}
+									{#if review.reviewCount > 1}
+										<span
+											class="py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-rv-tag-bg text-rv-accent"
+											title="This project has {review.reviewCount} reviewed submissions. Latest shown."
 									>
 										Reviewed {review.reviewCount}×
 									</span>
-								{/if}
-							</div>
-							<div class="flex items-center gap-2 mt-1 flex-wrap">
+									{/if}
+								</div>
+								<div class="flex items-center gap-2 mt-1 flex-wrap">
 								<span class="inline-block py-0.75 px-2.5 bg-rv-tag-bg text-rv-accent rounded-xl text-[11px]">{formatTypeName(review.projectType)}</span>
-								{#if review.reviewedAt}
-									<span class="text-[11px] text-rv-dim">{timeAgo(review.reviewedAt)}</span>
-								{/if}
-							</div>
-						</a>
-					{:else}
-						<p class="col-span-full text-rv-dim py-6 text-sm">You haven't reviewed any projects yet.</p>
-					{/each}
-				</div>
-			{/if}
+									{#if review.reviewedAt}
+										<span class="text-[11px] text-rv-dim">{timeAgo(review.reviewedAt)}</span>
+									{/if}
+								</div>
+							</a>
+						{:else}
+							<p class="col-span-full text-rv-dim py-6 text-sm">You haven't reviewed any projects yet.</p>
+						{/each}
+					</div>
+				{/if}
 			{/if}
 		</section>
 
@@ -1349,59 +1420,71 @@
 				</h2>
 			</button>
 			{#if allExpanded}
-			{#if pastReviewsLoading}
-				<p class="text-rv-dim py-6 text-sm">Loading past reviews…</p>
-			{:else}
+				{#if pastReviewsLoading}
+					<p class="text-rv-dim py-6 text-sm">Loading past reviews…</p>
+				{:else}
 				<div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] content-start gap-4">
-					{#each allPastReviews as review (review.submissionId)}
-						<a
-							href="{base}/review/{review.projectId}"
-							class="flex flex-col gap-1.5 p-5 bg-rv-surface border border-rv-border rounded-[10px] cursor-pointer transition-all duration-150 text-left no-underline font-inherit hover:border-rv-accent hover:bg-rv-surface2"
-						>
-							<p class="text-[15px] font-semibold text-rv-text m-0">
-								<Highlight text={review.projectTitle} query={appliedSearch} />
+						{#each allPastReviews as review (review.submissionId)}
+							<a
+								href="{resolve('')}/review/{review.projectId}"
+								class="flex flex-col gap-1.5 p-5 bg-rv-surface border border-rv-border rounded-[10px] cursor-pointer transition-all duration-150 text-left no-underline font-inherit hover:border-rv-accent hover:bg-rv-surface2"
+							>
+								<p class="text-[15px] font-semibold text-rv-text m-0">
+									<Highlight text={review.projectTitle} query={appliedSearch} />
 								<span class="text-[11px] font-normal text-rv-dim"><Highlight text={`#${review.projectId}`} query={appliedSearch} /></span>
-							</p>
-							<p class="text-[13px] text-rv-dim m-0">
+								</p>
+								<p class="text-[13px] text-rv-dim m-0">
 								<Highlight text={userLabel(review.user)} query={appliedSearch} />{#if slackSuffix(review.user)}
 									· <Highlight text={slackSuffix(review.user)!} query={appliedSearch} />{/if}
-							</p>
-							<div class="flex items-center gap-1.5 flex-wrap mt-1">
-								{#if review.reviewPassed !== null}
-									<span
-										class="inline-flex items-center gap-1.5 py-0.5 px-2 rounded-xl text-[11px] font-semibold border bg-yellow-500/15 text-yellow-600 border-yellow-500/40"
-										title="Reviewer has already voted on this project's latest review."
-									>
-										<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-											<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-											<line x1="12" y1="9" x2="12" y2="13" />
-											<line x1="12" y1="17" x2="12.01" y2="17" />
-										</svg>
-										Already {review.reviewPassed ? 'Approved' : 'Rejected'}
-									</span>
-								{/if}
-								{#if review.reviewCount > 1}
-									<span
-										class="py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-rv-tag-bg text-rv-accent"
-										title="This project has {review.reviewCount} reviewed submissions. Latest shown."
+								</p>
+								<div class="flex items-center gap-1.5 flex-wrap mt-1">
+									{#if review.reviewPassed !== null}
+										<span
+											class="inline-flex items-center gap-1.5 py-0.5 px-2 rounded-xl text-[11px] font-semibold border bg-yellow-500/15 text-yellow-600 border-yellow-500/40"
+											title="Reviewer has already voted on this project's latest review."
+										>
+											<svg
+												class="w-3 h-3"
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2.5"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+											>
+												<path
+													d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+												></path>
+
+												<line x1="12" y1="9" x2="12" y2="13"></line>
+												<line x1="12" y1="17" x2="12.01" y2="17"></line>
+											</svg>
+											Already {review.reviewPassed ? 'Approved' : 'Rejected'}
+										</span>
+									{/if}
+									{#if review.reviewCount > 1}
+										<span
+											class="py-0.5 px-2 rounded-xl text-[11px] font-semibold bg-rv-tag-bg text-rv-accent"
+											title="This project has {review.reviewCount} reviewed submissions. Latest shown."
 									>
 										Reviewed {review.reviewCount}×
 									</span>
-								{/if}
-							</div>
-							<div class="flex items-center gap-2 mt-1 flex-wrap">
+									{/if}
+								</div>
+								<div class="flex items-center gap-2 mt-1 flex-wrap">
 								<span class="inline-block py-0.75 px-2.5 bg-rv-tag-bg text-rv-accent rounded-xl text-[11px]">{formatTypeName(review.projectType)}</span>
-								<span class="text-[11px] text-rv-dim">by {review.reviewerName}</span>
-								{#if review.reviewedAt}
-									<span class="text-[11px] text-rv-dim">· {timeAgo(review.reviewedAt)}</span>
-								{/if}
-							</div>
-						</a>
-					{:else}
-						<p class="col-span-full text-rv-dim py-6 text-sm">No past reviews match your filters.</p>
-					{/each}
-				</div>
-			{/if}
+									<span class="text-[11px] text-rv-dim">by {review.reviewerName}</span>
+									{#if review.reviewedAt}
+										<span class="text-[11px] text-rv-dim">· {timeAgo(review.reviewedAt)}</span>
+									{/if}
+								</div>
+							</a>
+						{:else}
+							<p class="col-span-full text-rv-dim py-6 text-sm">No past reviews match your filters.</p>
+						{/each}
+					</div>
+				{/if}
 			{/if}
 		</section>
 	</div>

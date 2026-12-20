@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { type components } from '$lib/api';
-    import { Button, Card } from '$lib/components';
+    import { type components } from '#lib/api/index.ts';
+    import { Button, Card } from '#lib/components/index.ts';
 
     type ImportCsvResponse = components['schemas']['ImportCsvResponse'];
 

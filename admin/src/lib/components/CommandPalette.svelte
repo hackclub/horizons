@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { tick, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { api, type components } from '$lib/api';
-	import { currentUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
-	import { cachedGet, peek } from '$lib/swr';
-	import { matchesScopedQuery, normalizeSearchQuery } from '$lib/search';
+	import { resolve } from '$app/paths';
+	import { api, type components } from '#lib/api/index.ts';
+	import { currentUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
+	import { cachedGet, peek } from '#lib/swr.ts';
+	import { matchesScopedQuery, normalizeSearchQuery } from '#lib/search.ts';
 	import Highlight from './Highlight.svelte';
-	import { Search, CornerDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowDown } from 'lucide-svelte';
+	import { Search, CornerDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowDown } from '@lucide/svelte';
 
 	type AdminProject = components['schemas']['AdminProjectListItemResponse'];
 	type AdminUser = components['schemas']['AdminUserResponse'];
@@ -177,74 +177,74 @@
 			return projects
 				.filter((p) =>
 					slackQ !== null
-						? !!p.user.slackUsername && p.user.slackUsername.toLowerCase().includes(slackQ)
-						: matchesScopedQuery(
-								{
-									all: [
-										p.projectTitle,
-										fullName(p.user),
-										p.user.email,
-										p.user.slackUserId ?? '',
-										p.description ?? '',
-										p.repoUrl ?? '',
-										p.playableUrl ?? '',
-										`${p.projectId} #${p.projectId} ${p.joeProjectId ?? ''}`,
+				? !!p.user.slackUsername && p.user.slackUsername.toLowerCase().includes(slackQ)
+				: matchesScopedQuery(
+					{
+						all: [
+							p.projectTitle,
+							fullName(p.user),
+							p.user.email,
+							p.user.slackUserId ?? '',
+							p.description ?? '',
+							p.repoUrl ?? '',
+							p.playableUrl ?? '',
+							`${p.projectId} #${p.projectId} ${p.joeProjectId ?? ''}`,
 										(p.airtableRecIds ?? []).join(' '),
 									].join('\n'),
-								},
-								'all',
+					},
+					'all',
 								query,
 							),
 				)
 				.slice(0, MAX_RESULTS)
 				.map((p) => {
-					// When the query matched an Airtable record id (typed or pasted
-					// as a link), surface that id in the row so the hit is visible.
-					const nq = normalizeSearchQuery(query);
+				// When the query matched an Airtable record id (typed or pasted
+				// as a link), surface that id in the row so the hit is visible.
+				const nq = normalizeSearchQuery(query);
 					const recHit =
 						nq && slackQ === null
-							? (p.airtableRecIds ?? []).find((r) => r.toLowerCase().includes(nq))
-							: undefined;
+					? (p.airtableRecIds ?? []).find((r) => r.toLowerCase().includes(nq))
+					: undefined;
 					const slackHit =
 						slackQ !== null && p.user.slackUsername ? `@${p.user.slackUsername}` : null;
-					return {
-						key: `p${p.projectId}`,
-						title: p.projectTitle,
-						subtitle: `${fullName(p.user)}${slackHit ? ` · ${slackHit}` : ''} · ${p.user.email} · #${p.projectId}${recHit ? ` · ${recHit}` : ''}`,
-						href: `${base}/projects/${p.projectId}`,
-					};
-				});
+				return {
+					key: `p${p.projectId}`,
+					title: p.projectTitle,
+					subtitle: `${fullName(p.user)}${slackHit ? ` · ${slackHit}` : ''} · ${p.user.email} · #${p.projectId}${recHit ? ` · ${recHit}` : ''}`,
+					href: resolve(`projects/${p.projectId}`)
+				};
+			});
 		}
 		if (type === 'transactions') {
 			if (!trimmed) return [];
 			return transactions
 				.filter((e) =>
 					slackQ !== null
-						? !!e.user.slackUsername && e.user.slackUsername.toLowerCase().includes(slackQ)
-						: matchesScopedQuery(
-								{
-									all: [
-										e.user.email,
-										fullName(e.user),
-										e.user.slackUserId ?? '',
-										e.itemDescription,
-										e.event?.slug ?? '',
-										e.event?.title ?? '',
-										e.item?.name ?? '',
+				? !!e.user.slackUsername && e.user.slackUsername.toLowerCase().includes(slackQ)
+				: matchesScopedQuery(
+					{
+						all: [
+							e.user.email,
+							fullName(e.user),
+							e.user.slackUserId ?? '',
+							e.itemDescription,
+							e.event?.slug ?? '',
+							e.event?.title ?? '',
+							e.item?.name ?? '',
 										String(e.transactionId),
 									].join('\n'),
-								},
-								'all',
+					},
+					'all',
 								query,
 							),
 				)
 				.slice(0, MAX_RESULTS)
 				.map((e) => ({
-					key: `t${e.transactionId}`,
-					title: e.itemDescription,
-					subtitle: `${fullName(e.user)}${slackQ !== null && e.user.slackUsername ? ` · @${e.user.slackUsername}` : ''} · ${e.user.email} · #${e.transactionId}`,
-					href: `${base}/transactions?q=${e.transactionId}`,
-				}));
+				key: `t${e.transactionId}`,
+				title: e.itemDescription,
+				subtitle: `${fullName(e.user)}${slackQ !== null && e.user.slackUsername ? ` · @${e.user.slackUsername}` : ''} · ${e.user.email} · #${e.transactionId}`,
+				href: resolve(`transactions?q=${e.transactionId}`)
+			}));
 		}
 		// users — already filtered server-side (matches Slack display name too)
 		return users.slice(0, MAX_RESULTS).map((u) => ({
@@ -253,11 +253,9 @@
 			subtitle: [
 				u.email,
 				u.slackUsername ? `@${u.slackUsername}` : null,
-				u.slackUserId,
-			]
-				.filter(Boolean)
-				.join(' · '),
-			href: `${base}/users?q=${encodeURIComponent(u.email)}`,
+				u.slackUserId
+			].filter(Boolean).join(' · '),
+			href: resolve(`users?q=${encodeURIComponent(u.email)}`)
 		}));
 	});
 
@@ -439,18 +437,15 @@
 							type="button"
 							data-idx={i}
 							onclick={() => activate(result)}
-							onmousemove={() => (selected = i)}
-							class="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left transition-colors cursor-pointer {i ===
-							selected
-								? 'bg-ds-surface2'
-								: 'hover:bg-ds-surface2/60'}"
+							onmousemove={() => selected = i}
+							class="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left transition-colors cursor-pointer {i === selected ? 'bg-ds-surface2' : 'hover:bg-ds-surface2/60'}"
 						>
-							<span class="w-full truncate text-sm font-medium text-ds-text">
-								<Highlight text={result.title} {query} />
-							</span>
-							<span class="w-full truncate text-xs text-ds-text-secondary">
-								<Highlight text={result.subtitle} {query} />
-							</span>
+							<span
+								class="w-full truncate text-sm font-medium text-ds-text"
+							><Highlight text={result.title} query={query} /></span>
+							<span
+								class="w-full truncate text-xs text-ds-text-secondary"
+							><Highlight text={result.subtitle} query={query} /></span>
 						</button>
 					{/each}
 				{:else}

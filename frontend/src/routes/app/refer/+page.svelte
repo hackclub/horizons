@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { api } from '$lib/api';
-	import type { components } from '$lib/api';
-	import { EXIT_DURATION } from '$lib';
-	import { userStore } from '$lib/store/userCache';
-	import { createListNav } from '$lib/nav/wasd.svelte';
-	import InputPrompt from '$lib/components/InputPrompt.svelte';
-	import stickerSheetImg from '$lib/assets/refer/sticker-sheet.png';
-	import switchLiteImg from '$lib/assets/refer/switch-lite.png';
+	import { api } from '#lib/api/index.ts';
+	import type { components } from '#lib/api/index.ts';
+	import { EXIT_DURATION } from '#lib';
+	import { userStore } from '#lib/store/userCache.ts';
+	import { createListNav } from '#lib/nav/wasd.svelte.ts';
+	import InputPrompt from '#lib/components/InputPrompt.svelte';
+	import stickerSheetImg from '#lib/assets/refer/sticker-sheet.png';
+	import switchLiteImg from '#lib/assets/refer/switch-lite.png';
 
 	type ReferralUser = components['schemas']['ReferralUserResponse'];
 

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { HandCoins, ChevronDown, ChevronRight } from 'lucide-svelte';
-	import { api, type components } from '$lib/api';
-	import { ensureUser } from '$lib/auth';
-	import { TextField, Card } from '$lib/components';
-	import { toast } from '$lib/toastStore';
+	import { HandCoins, ChevronDown, ChevronRight } from '@lucide/svelte';
+	import { api, type components } from '#lib/api/index.ts';
+	import { ensureUser } from '#lib/auth.ts';
+	import { TextField, Card } from '#lib/components/index.ts';
+	import { toast } from '#lib/toastStore.ts';
 
 	type ReviewerRow = components['schemas']['ReviewerPayoutSummaryResponse'];
 	type HistoryEntry = components['schemas']['ReviewerPayoutHistoryEntryResponse'];

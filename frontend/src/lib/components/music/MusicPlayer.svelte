@@ -3,8 +3,8 @@
 	import { get } from 'svelte/store';
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import { music, musicPrefs, playerOpen, tracks } from '$lib/store/musicCache';
-	import { reduceAnimations, ultraPerf } from '$lib/store/settingsCache';
+	import { music, musicPrefs, playerOpen, tracks } from '#lib/store/musicCache.ts';
+	import { reduceAnimations, ultraPerf } from '#lib/store/settingsCache.ts';
 
 	let audioEl = $state<HTMLAudioElement>();
 	let index = $state(0);

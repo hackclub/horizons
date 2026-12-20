@@ -1,6 +1,6 @@
 <script lang="ts">
-	import enterSvg from '$lib/assets/prompts/enter.svg';
-	import clickSvg from '$lib/assets/prompts/click.svg';
+	import enterSvg from '#lib/assets/prompts/enter.svg';
+	import clickSvg from '#lib/assets/prompts/click.svg';
 
 	interface Props {
 		memberCount: number;

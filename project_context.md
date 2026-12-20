@@ -4,9 +4,9 @@ A platform for Hack Club's Horizons event where high school students submit proj
 
 ## Architecture
 
-- **Frontend**: SvelteKit 2 + Svelte 5, Tailwind CSS 4, Vite 7
-- **Backend**: NestJS + Prisma (PostgreSQL)
-- **Package manager**: pnpm
+- **Frontend**: SvelteKit 3 + Svelte 5, Tailwind CSS 4, Vite 8
+- **Backend**: NestJS 12 + Prisma (PostgreSQL)
+- **Package manager**: Bun
 - **API communication**: OpenAPI-typed client (`openapi-fetch`) for user-facing routes; plain fetch for reviewer routes
 
 ## Codebase Structure

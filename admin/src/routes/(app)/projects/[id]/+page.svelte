@@ -1,15 +1,21 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { page } from '$app/state';
-    import { base } from '$app/paths';
+    import { resolve } from '$app/paths';
     import { afterNavigate, goto } from '$app/navigation';
-    import { env } from '$env/dynamic/public';
-    import { api, type components } from '$lib/api';
-    import { ensureUser } from '$lib/auth';
-    import { hasRole } from '$lib/roles';
-    import { addToast } from '$lib/toastStore';
-    import { Skeleton } from '$lib/components';
-    import { Pencil, Timer, Send, CircleCheck, CircleX, Hourglass, ExternalLink, History, ChevronsRight } from 'lucide-svelte';
+
+    import {
+        PUBLIC_AIRTABLE_BASE_ID,
+        PUBLIC_AIRTABLE_TABLE_ID,
+        PUBLIC_AIRTABLE_VIEW_ID
+    } from '$app/env/public';
+
+    import { api, type components } from '#lib/api/index.ts';
+    import { ensureUser } from '#lib/auth.ts';
+    import { hasRole } from '#lib/roles.ts';
+    import { addToast } from '#lib/toastStore.ts';
+    import { Skeleton } from '#lib/components/index.ts';
+    import { Pencil, Timer, Send, CircleCheck, CircleX, Hourglass, ExternalLink, History, ChevronsRight } from '@lucide/svelte';
     import NoteCard from './NoteCard.svelte';
     import { timeAgo } from '../../review/utils';
 
@@ -62,15 +68,15 @@
     let notesLoading = $state(false);
 
     // --- Inline edit state (one section at a time) ---
-    type EditSection =
-        | 'title'
-        | 'flags'
-        | 'hours'
-        | 'details'
-        | 'hackatime'
-        | 'comment'
-        | 'verdict'
-        | 'snapshot';
+    type EditSection = 
+        'title' |
+        'flags' |
+        'hours' |
+        'details' |
+        'hackatime' |
+        'comment' |
+        'verdict' |
+        'snapshot';
     let editing = $state<EditSection | null>(null);
     let saving = $state(false);
     let saveError = $state('');
@@ -146,9 +152,9 @@
     // URL (base + table only) when the env vars aren't set.
     function airtableRecordUrl(sub: AdminSubmission): string | null {
         if (!sub.airtableRecId) return null;
-        const baseId = env.PUBLIC_AIRTABLE_BASE_ID;
-        const table = env.PUBLIC_AIRTABLE_TABLE_ID;
-        const view = env.PUBLIC_AIRTABLE_VIEW_ID;
+        const baseId = PUBLIC_AIRTABLE_BASE_ID;
+        const table = PUBLIC_AIRTABLE_TABLE_ID;
+        const view = PUBLIC_AIRTABLE_VIEW_ID;
         if (baseId && table && view) {
             return `https://airtable.com/${baseId}/${table}/${view}/${sub.airtableRecId}`;
         }
@@ -275,7 +281,7 @@
             await navigator.clipboard.writeText(value);
             copiedKey = key;
             if (copyTimer) clearTimeout(copyTimer);
-            copyTimer = setTimeout(() => (copiedKey = null), 1200);
+            copyTimer = setTimeout(() => copiedKey = null, 1200);
         } catch {
             // clipboard unavailable — silent
         }
@@ -334,7 +340,7 @@
             p.approvedHours === null || p.approvedHours === undefined ? '' : String(p.approvedHours);
         isLocked = p.isLocked ?? false;
         permReject = p.permReject ?? false;
-        linkedProjects = [...(p.nowHackatimeProjects ?? [])];
+        linkedProjects = [...p.nowHackatimeProjects ?? []];
     }
 
     async function loadMe() {
@@ -559,7 +565,7 @@
                 addToast(errorMessage(error, 'Failed to delete project'), 'error');
                 return;
             }
-            goto(`${base}/projects`);
+            goto(resolve(`projects`));
         } catch {
             addToast('Failed to delete project', 'error');
         } finally {
@@ -717,12 +723,12 @@
                 params: { path: { id: sub.submissionId } },
                 body: {
                     approvalStatus: verdictStatus,
-                    ...(approvedHours !== undefined ? { approvedHours } : {}),
+                    ...approvedHours !== undefined ? { approvedHours } : {},
                     userFeedback: verdictFeedback,
                     sendEmail: verdictSendEmail,
-                    ...(verdictStatus === 'rejected' ? { permReject: verdictPermReject } : {}),
-                    ...(deleteAirtable ? { deleteAirtableRecord: true } : {}),
-                } as any,
+                    ...verdictStatus === 'rejected' ? { permReject: verdictPermReject } : {},
+                    ...deleteAirtable ? { deleteAirtableRecord: true } : {}
+                } as any
             });
             if (error) {
                 saveError = errorMessage(error, 'Failed to save verdict');
@@ -841,8 +847,8 @@
                     playableUrl: snapPlayable.trim() || null,
                     repoUrl: snapRepo.trim() || null,
                     screenshotUrl: snapScreenshot.trim() || null,
-                    ...(hackatimeHours !== undefined ? { hackatimeHours } : {}),
-                },
+                    ...hackatimeHours !== undefined ? { hackatimeHours } : {}
+                }
             });
             if (error) {
                 saveError = errorMessage(error, 'Failed to save submission');
@@ -941,9 +947,12 @@
 
     {#snippet editPencil(section: EditSection, title: string)}
         {#if isSuperadmin && editing !== section}
-            <button class={pencilBtn} onclick={() => (editing = section)} {title} aria-label={title}>
-                <Pencil size={13} />
-            </button>
+            <button
+                class={pencilBtn}
+                onclick={() => editing = section}
+                title={title}
+                aria-label={title}
+            ><Pencil size={13} /></button>
         {/if}
     {/snippet}
 
@@ -984,7 +993,11 @@
         <div class="flex flex-col items-center justify-center h-screen gap-3 px-6">
             <p class="text-rv-text text-[15px] m-0">Couldn't load project #{projectId}.</p>
             <p class="text-[12px] text-rv-dim m-0">{loadError || 'Project not found.'}</p>
-            <a href="{base}/projects" class="{btn} mt-2 no-underline">← Back to Projects</a>
+
+            <a
+                href="{resolve('')}/projects"
+                class="{btn} mt-2 no-underline"
+            >← Back to Projects</a>
         </div>
     {:else}
         {#if project.deletedAt}
@@ -995,8 +1008,14 @@
 
         <div class="grid grid-cols-[340px_1fr_auto] flex-1 overflow-hidden">
             <!-- ═══ LEFT COLUMN: everything project-level ═══ -->
-            <div class="bg-rv-surface border-r border-rv-border overflow-y-auto p-4 flex flex-col gap-4">
-                <a href="{base}/projects" class="{btnSm} no-underline self-start">← Projects</a>
+
+            <div
+                class="bg-rv-surface border-r border-rv-border overflow-y-auto p-4 flex flex-col gap-4"
+            >
+                <a
+                    href="{resolve('')}/projects"
+                    class="{btnSm} no-underline self-start"
+                >← Projects</a>
 
                 {#if selectedSubmissionNumber != null}
                     <div class="-mt-2 rounded-md border border-rv-accent/40 bg-rv-tag-bg px-2.5 py-1.5 text-[12px] font-semibold text-rv-accent">
@@ -1113,9 +1132,17 @@
                         {#if introspectUrl}
                             <a href={introspectUrl} target="_blank" rel="noreferrer" class="border-rv-accent! text-rv-accent! hover:bg-rv-tag-bg!" title="Open in Introspect with this submission prefilled">Introspect ↗</a>
                         {/if}
-                        <a href="/app/projects/{project.projectId}" target="_blank" rel="noreferrer">Horizons ↗</a>
+
                         <a
-                            href="{base}/review/{project.projectId}{selectedSubmission ? `?submissionId=${selectedSubmission.submissionId}` : ''}"
+                            href="/app/projects/{project.projectId}"
+                            target="_blank"
+                            rel="noreferrer"
+                        >Horizons ↗</a>
+
+                        <a
+                            href="{resolve('')}/review/{project.projectId}{selectedSubmission
+                                ? `?submissionId=${selectedSubmission.submissionId}`
+                                : ''}"
                         >Review Dash →</a>
                     </div>
                 </div>
@@ -1177,7 +1204,7 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-[14px] font-semibold">By {fullName(project.user)}</span>
                         <a
-                            href="{base}/users?q={encodeURIComponent(project.user.email)}"
+                            href="{resolve('')}/users?q={encodeURIComponent(project.user.email)}"
                             class="inline-flex items-center gap-0.5 text-[10px] text-rv-blue underline"
                         >
                             view user <ExternalLink size={9} />
@@ -1252,7 +1279,7 @@
                     <div>
                         <button
                             class="bg-transparent border-none p-0 text-[12px] text-rv-text cursor-pointer hover:text-rv-blue"
-                            onclick={() => (addressExpanded = !addressExpanded)}
+                            onclick={() => addressExpanded = !addressExpanded}
                         >
                             {addressExpanded ? '▾' : '▸'} View Birthday/Address
                         </button>
@@ -1470,10 +1497,9 @@
                 <div class="border-t border-rv-border pt-3 flex flex-col gap-2">
                     <button
                         class="bg-transparent border-none p-0 self-start flex items-center gap-1 text-[11px] uppercase tracking-wider font-semibold text-rv-red cursor-pointer hover:opacity-80"
-                        onclick={() => (dangerOpen = !dangerOpen)}
-                    >
-                        {dangerOpen ? '▾' : '▸'} Danger zone
-                    </button>
+                        onclick={() => dangerOpen = !dangerOpen}
+                    >{dangerOpen ? '▾' : '▸'} Danger zone</button>
+
                     {#if dangerOpen}
                         {#if project.isLocked}
                             <button class="{btn} self-start" onclick={unlockProject} disabled={projectBusy}>Unlock project</button>
@@ -1560,87 +1586,87 @@
                                 </p>
 
                                 {#if editing === 'snapshot'}
-                                <div class="flex flex-col gap-2.5">
-                                    <div>
-                                        <label class={label} for="sn-desc">Description (at submission)</label>
+                                    <div class="flex flex-col gap-2.5">
+                                        <div>
+                                            <label class={label} for="sn-desc">Description (at submission)</label>
                                         <textarea id="sn-desc" use:autogrow class="{input} resize-none overflow-hidden min-h-[70px]" bind:value={snapDescription} maxlength={500}></textarea>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-3">
-                                        <div>
-                                            <label class={label} for="sn-demo">Demo URL (at submit)</label>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <label class={label} for="sn-demo">Demo URL (at submit)</label>
                                             <input id="sn-demo" class={input} bind:value={snapPlayable} />
-                                        </div>
-                                        <div>
-                                            <label class={label} for="sn-repo">Repo URL (at submit)</label>
-                                            <input id="sn-repo" class={input} bind:value={snapRepo} />
-                                        </div>
-                                        <div>
-                                            <label class={label} for="sn-shot">Screenshot URL</label>
+                                            </div>
+                                            <div>
+                                                <label class={label} for="sn-repo">Repo URL (at submit)</label>
+                                                <input id="sn-repo" class={input} bind:value={snapRepo} />
+                                            </div>
+                                            <div>
+                                                <label class={label} for="sn-shot">Screenshot URL</label>
                                             <input id="sn-shot" class={input} bind:value={snapScreenshot} />
-                                        </div>
-                                        <div>
-                                            <label class={label} for="sn-hours">Hackatime hours at submit</label>
+                                            </div>
+                                            <div>
+                                                <label class={label} for="sn-hours">Hackatime hours at submit</label>
                                             <input id="sn-hours" class={input} type="text" inputmode="decimal" bind:value={snapHoursText} />
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div class="flex items-center gap-1.5">
+                                        <div class="flex items-center gap-1.5">
                                         <button class={saveBtnSm} onclick={saveSnapshot} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
                                         <button class={cancelBtnSm} onclick={cancelEditing} disabled={saving}>Cancel</button>
                                         {#if saveError}<span class="text-[11px] text-rv-red truncate">{saveError}</span>{/if}
+                                        </div>
                                     </div>
-                                </div>
                                 {:else}
-                                <div class="grid grid-cols-3 gap-3">
+                                    <div class="grid grid-cols-3 gap-3">
                                     <div class="bg-rv-bg border border-rv-border rounded-lg p-3">
                                         <p class="m-0 text-[10px] uppercase tracking-wide text-rv-dim font-semibold">Hackatime at submit</p>
-                                        <p class="m-0 mt-1 text-[16px] font-semibold">{formatHours(sub.hackatimeHours)}h</p>
-                                    </div>
+                                            <p class="m-0 mt-1 text-[16px] font-semibold">{formatHours(sub.hackatimeHours)}h</p>
+                                        </div>
                                     <div class="bg-rv-bg border border-rv-border rounded-lg p-3">
                                         <p class="m-0 text-[10px] uppercase tracking-wide text-rv-dim font-semibold">Approved</p>
                                         <p class="m-0 mt-1 text-[16px] font-semibold {sub.approvedHours != null ? 'text-rv-green' : ''}">{formatHours(sub.approvedHours)}h</p>
-                                    </div>
+                                        </div>
                                     <div class="bg-rv-bg border border-rv-border rounded-lg p-3">
                                         <p class="m-0 text-[10px] uppercase tracking-wide text-rv-dim font-semibold">Δ vs prior approval</p>
                                         <p class="m-0 mt-1 text-[16px] font-semibold {deltaHours != null && deltaHours > 0 ? 'text-rv-blue' : ''}">{deltaHours != null ? formatDelta(deltaHours) : '—'}</p>
+                                        </div>
                                     </div>
-                                </div>
 
-                                {#if sub.screenshotUrl}
+                                    {#if sub.screenshotUrl}
                                     <a href={sub.screenshotUrl} target="_blank" rel="noreferrer" class="block">
-                                        <img
-                                            src={sub.screenshotUrl}
-                                            alt="Submission screenshot"
-                                            loading="lazy"
-                                            class="w-full max-h-72 object-cover rounded-lg border border-rv-border hover:border-rv-accent transition-colors"
-                                        />
-                                    </a>
-                                {/if}
+                                            <img
+                                                src={sub.screenshotUrl}
+                                                alt="Submission screenshot"
+                                                loading="lazy"
+                                                class="w-full max-h-72 object-cover rounded-lg border border-rv-border hover:border-rv-accent transition-colors"
+                                            />
+                                        </a>
+                                    {/if}
 
-                                {#if sub.description}
-                                    <div>
-                                        <h3 class="{sectionTitle} mb-1">Description (at submission)</h3>
+                                    {#if sub.description}
+                                        <div>
+                                            <h3 class="{sectionTitle} mb-1">Description (at submission)</h3>
                                         <p class="m-0 text-[13px] leading-relaxed text-rv-text/90 break-words">{sub.description}</p>
-                                    </div>
-                                {/if}
+                                        </div>
+                                    {/if}
 
-                                <div class="flex flex-col gap-1.5 text-[12px]">
-                                    <div class="flex items-baseline gap-2 min-w-0">
-                                        <span class="text-rv-dim w-28 shrink-0">Demo at submit</span>
-                                        {#if normalizeUrl(sub.playableUrl)}
+                                    <div class="flex flex-col gap-1.5 text-[12px]">
+                                        <div class="flex items-baseline gap-2 min-w-0">
+                                            <span class="text-rv-dim w-28 shrink-0">Demo at submit</span>
+                                            {#if normalizeUrl(sub.playableUrl)}
                                             <a href={normalizeUrl(sub.playableUrl)} target="_blank" rel="noreferrer" class="font-mono text-rv-blue no-underline hover:underline truncate">{sub.playableUrl}</a>
-                                        {:else}
-                                            <span class="text-rv-dim">—</span>
-                                        {/if}
-                                    </div>
-                                    <div class="flex items-baseline gap-2 min-w-0">
-                                        <span class="text-rv-dim w-28 shrink-0">Repo at submit</span>
-                                        {#if sub.repoUrl}
+                                            {:else}
+                                                <span class="text-rv-dim">—</span>
+                                            {/if}
+                                        </div>
+                                        <div class="flex items-baseline gap-2 min-w-0">
+                                            <span class="text-rv-dim w-28 shrink-0">Repo at submit</span>
+                                            {#if sub.repoUrl}
                                             <a href={sub.repoUrl} target="_blank" rel="noreferrer" class="font-mono text-rv-blue no-underline hover:underline truncate">{sub.repoUrl}</a>
-                                        {:else}
-                                            <span class="text-rv-dim">—</span>
-                                        {/if}
+                                            {:else}
+                                                <span class="text-rv-dim">—</span>
+                                            {/if}
+                                        </div>
                                     </div>
-                                </div>
                                 {/if}
                             </div>
 
@@ -1812,81 +1838,81 @@
                 {#if timelineExpanded}
                 <div class="w-[320px] shrink-0 flex-1 flex flex-col overflow-hidden">
                     <div class="flex items-center justify-between px-4 py-2.5 border-b border-rv-border shrink-0">
-                        <h3 class="{sectionTitle} m-0">Timeline</h3>
-                        <div class="flex items-center gap-1.5">
-                            {#if !timelineOpen}
-                                <button class={btnSm} onclick={() => (timelineOpen = true)}>Pin open</button>
-                            {/if}
-                            <button
-                                class="bg-transparent border border-rv-border text-rv-dim w-6 h-6 rounded cursor-pointer flex items-center justify-center hover:text-rv-text hover:border-rv-accent"
-                                onclick={() => {
-                                    timelineOpen = false;
-                                    timelineHover = false;
-                                }}
-                                title="Collapse timeline"
-                                aria-label="Collapse timeline"
+                            <h3 class="{sectionTitle} m-0">Timeline</h3>
+                            <div class="flex items-center gap-1.5">
+                                {#if !timelineOpen}
+                                    <button class={btnSm} onclick={() => timelineOpen = true}>Pin open</button>
+                                {/if}
+                                <button
+                                    class="bg-transparent border border-rv-border text-rv-dim w-6 h-6 rounded cursor-pointer flex items-center justify-center hover:text-rv-text hover:border-rv-accent"
+                                    onclick={() => {
+                                        timelineOpen = false;
+                                        timelineHover = false;
+                                    }}
+                                    title="Collapse timeline"
+                                    aria-label="Collapse timeline"
                             >
                                 <ChevronsRight size={13} />
                             </button>
-                        </div>
-                    </div>
-                    <div class="flex-1 overflow-y-auto p-4">
-                        {#if timelineLoading}
-                            <div class="flex flex-col gap-3">
-                                <Skeleton class="h-10 w-full" />
-                                <Skeleton class="h-10 w-full" />
-                                <Skeleton class="h-10 w-full" />
-                                <Skeleton class="h-10 w-full" />
                             </div>
-                        {:else if timeline}
-                            {#if timeline.timeline.length === 0}
-                                <p class="m-0 text-[12px] text-rv-dim">No activity yet.</p>
-                            {:else}
-                                <div class="relative">
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-4">
+                            {#if timelineLoading}
+                                <div class="flex flex-col gap-3">
+                                    <Skeleton class="h-10 w-full" />
+                                    <Skeleton class="h-10 w-full" />
+                                    <Skeleton class="h-10 w-full" />
+                                    <Skeleton class="h-10 w-full" />
+                                </div>
+                            {:else if timeline}
+                                {#if timeline.timeline.length === 0}
+                                    <p class="m-0 text-[12px] text-rv-dim">No activity yet.</p>
+                                {:else}
+                                    <div class="relative">
                                     <div class="absolute left-[5px] top-1.5 bottom-1.5 w-px bg-rv-border"></div>
-                                    <div class="flex flex-col gap-4">
-                                        {#each timeline.timeline as event, i}
-                                            {@const entries = detailEntries(event.details)}
-                                            {#if i === 0 || !sameDay(event.timestamp, timeline.timeline[i - 1].timestamp)}
+                                        <div class="flex flex-col gap-4">
+                                            {#each timeline.timeline as event, i}
+                                                {@const entries = detailEntries(event.details)}
+                                                {#if i === 0 || !sameDay(event.timestamp, timeline.timeline[i - 1].timestamp)}
                                                 <div class="relative pl-5 {i === 0 ? '' : 'mt-1'} -mb-2">
                                                     <span class="text-[10px] uppercase tracking-wider text-rv-dim font-semibold">
                                                         {formatDateShort(event.timestamp)}
                                                     </span>
-                                                </div>
-                                            {/if}
-                                            <div class="relative pl-5">
+                                                    </div>
+                                                {/if}
+                                                <div class="relative pl-5">
                                                 <span class="absolute left-0 top-1 w-[11px] h-[11px] rounded-full {timelineDotColor(event.type)} ring-2 ring-rv-surface"></span>
-                                                <div class="flex items-baseline justify-between gap-2">
-                                                    <span class="text-[12px] font-semibold text-rv-text">{timelineEventLabel(event.type)}</span>
+                                                    <div class="flex items-baseline justify-between gap-2">
+                                                        <span class="text-[12px] font-semibold text-rv-text">{timelineEventLabel(event.type)}</span>
                                                     <span class="text-[10px] text-rv-dim whitespace-nowrap" title={formatDate(event.timestamp)}>
                                                         {timeAgo(event.timestamp)}
                                                     </span>
-                                                </div>
-                                                {#if event.actor}
+                                                    </div>
+                                                    {#if event.actor}
                                                     <p class="m-0 text-[11px] text-rv-dim" title={event.actor.email}>
                                                         by {fullName(event.actor)}
                                                     </p>
-                                                {/if}
-                                                {#if entries.length > 0}
+                                                    {/if}
+                                                    {#if entries.length > 0}
                                                     <div class="mt-1.5 rounded-md bg-rv-bg border border-rv-border px-2.5 py-1.5 flex flex-col gap-1">
-                                                        {#each entries as entry}
+                                                            {#each entries as entry}
                                                             <div class="flex items-baseline gap-1.5 text-[10px] leading-snug">
-                                                                <span class="text-rv-dim capitalize shrink-0">{entry.key}</span>
-                                                                <span class="text-rv-text break-all font-mono">{entry.value}</span>
-                                                            </div>
-                                                        {/each}
-                                                    </div>
-                                                {/if}
-                                            </div>
-                                        {/each}
+                                                                    <span class="text-rv-dim capitalize shrink-0">{entry.key}</span>
+                                                                    <span class="text-rv-text break-all font-mono">{entry.value}</span>
+                                                                </div>
+                                                            {/each}
+                                                        </div>
+                                                    {/if}
+                                                </div>
+                                            {/each}
+                                        </div>
                                     </div>
-                                </div>
+                                {/if}
+                            {:else}
+                                <p class="m-0 text-[12px] text-rv-dim">Couldn't load the timeline.</p>
                             {/if}
-                        {:else}
-                            <p class="m-0 text-[12px] text-rv-dim">Couldn't load the timeline.</p>
-                        {/if}
+                        </div>
                     </div>
-                </div>
                 {:else}
                     <div class="flex flex-col items-center gap-2 pt-2.5 px-1.5">
                         <button

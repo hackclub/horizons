@@ -8,7 +8,7 @@
 		reduceAnimations,
 		perfMode,
 		renderMode,
-	} from '$lib/store/settingsCache';
+	} from '#lib/store/settingsCache.ts';
 	import SettingsModal from './SettingsModal.svelte';
 
 	// Block the page's keyboard navigation while the modal is open. A capture-phase

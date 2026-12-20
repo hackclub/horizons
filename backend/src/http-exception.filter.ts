@@ -24,7 +24,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (typeof res === 'string') {
         message = res;
       } else if (res && typeof res === 'object' && 'message' in res) {
-        const m = (res as { message: unknown }).message;
+        const m = res.message;
         if (typeof m === 'string' || Array.isArray(m)) {
           message = m as string | string[];
         } else {

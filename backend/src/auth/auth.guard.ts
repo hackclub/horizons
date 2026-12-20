@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { Request } from 'express';
 import { PrismaService } from '../prisma.service';
 import { IS_PUBLIC_KEY } from './public.decorator';
 
@@ -25,8 +26,9 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
-    const sessionId = request.cookies?.sessionId;
+    const request = context.switchToHttp().getRequest<Request>();
+    const sessionId = (request.cookies as { sessionId?: string } | undefined)
+      ?.sessionId;
 
     if (!sessionId) {
       throw new UnauthorizedException('Session required');

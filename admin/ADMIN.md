@@ -103,17 +103,17 @@ let success = $state<Record<number, string>>({});
 
 ### Authentication
 
-The admin app is auth-self-contained — see `docs/auth-flow.md` § Admin Panel. `/admin/login` starts the HCA OAuth flow with `redirect=<intended admin path>`; the `(app)` layout gates on a single `ensureUser()` from the shared `$lib/auth` store (pages read `$currentUser` instead of refetching `/me`); a global 401 middleware in `$lib/api/client.ts` bounces expired sessions to the login page with a `next` param; the sidebar has sign-out.
+The admin app is auth-self-contained — see `docs/auth-flow.md` § Admin Panel. `/admin/login` starts the HCA OAuth flow with `redirect=<intended admin path>`; the `(app)` layout gates on a single `ensureUser()` from the shared `#lib/auth.ts` store (pages read `$currentUser` instead of refetching `/me`); a global 401 middleware in `#lib/api/client.ts` bounces expired sessions to the login page with a `next` param; the sidebar has sign-out.
 
 ### Data Loading
 
-Shared, slow, or cross-page data goes through the stale-while-revalidate cache (`$lib/swr.ts` + `$lib/reviewCache.ts`) — the review queue, past-reviews, fraud-rejected, events, and priority-queue are cached so gallery ↔ project navigation doesn't refetch them; verdicts must call `invalidateReviewData()`.
+Shared, slow, or cross-page data goes through the stale-while-revalidate cache (`#lib/swr.ts` + `#lib/reviewCache.ts`) — the review queue, past-reviews, fraud-rejected, events, and priority-queue are cached so gallery ↔ project navigation doesn't refetch them; verdicts must call `invalidateReviewData()`.
 
 Pages otherwise use client-side loading via `onMount`:
 
 ```typescript
 import { onMount } from 'svelte';
-import { api } from '$lib/api';
+import { api } from '#lib/api/index.ts';
 
 let data = $state([]);
 let loading = $state(true);
@@ -144,7 +144,7 @@ const { data, error } = await api.DELETE('/api/endpoint/{id}', {
 
 Types are auto-generated from the backend OpenAPI schema:
 ```bash
-pnpm --filter admin generate:api
+bun --filter admin generate:api
 ```
 
 ## Pages
@@ -189,11 +189,10 @@ The review page at `/admin/review` is a specialized interface for processing sub
 ## Configuration
 
 ### Base Path
-The admin app is served under `/admin` (configured in `svelte.config.js`). All routes are relative to this base path.
+The admin app is served under `/admin` (`paths.base` in `vite.config.ts`). All routes are relative to this base path; build links with `resolve()` and static file URLs with `asset()` from `$app/paths`.
 
 ### Key Files
-- `svelte.config.js` - adapter-node, `/admin` base path
-- `vite.config.ts` - Tailwind CSS plugin, dev server on port 5174
+- `vite.config.ts` - SvelteKit config (adapter-node, `/admin` base path), Tailwind CSS plugin, dev server on port 5174
 - `.env` - `PUBLIC_API_URL`, `PUBLIC_HACKATIME_CUTOFF_DATE`, `PUBLIC_ENABLE_ONBOARDING`
 
 ### API Endpoints Used

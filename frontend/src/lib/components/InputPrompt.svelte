@@ -1,13 +1,13 @@
 <script lang="ts">
-	import wasdSvg from '$lib/assets/prompts/wasd.svg';
-	import wsSvg from '$lib/assets/prompts/ws.svg';
-	import adSvg from '$lib/assets/prompts/ad.svg';
-	import escSvg from '$lib/assets/prompts/esc.svg';
-	import enterSvg from '$lib/assets/prompts/enter.svg';
-	import mouseSvg from '$lib/assets/prompts/mouse.svg';
-	import mouseScrollSvg from '$lib/assets/prompts/mouse-scroll.svg';
-	import clickSvg from '$lib/assets/prompts/click.svg';
-	import type { InputPromptType } from '$lib/input';
+	import wasdSvg from '#lib/assets/prompts/wasd.svg';
+	import wsSvg from '#lib/assets/prompts/ws.svg';
+	import adSvg from '#lib/assets/prompts/ad.svg';
+	import escSvg from '#lib/assets/prompts/esc.svg';
+	import enterSvg from '#lib/assets/prompts/enter.svg';
+	import mouseSvg from '#lib/assets/prompts/mouse.svg';
+	import mouseScrollSvg from '#lib/assets/prompts/mouse-scroll.svg';
+	import clickSvg from '#lib/assets/prompts/click.svg';
+	import type { InputPromptType } from '#lib/input.ts';
 
     type InputPromptProps = {
         type: InputPromptType;

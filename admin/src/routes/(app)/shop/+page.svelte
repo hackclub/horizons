@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { api, type components } from '$lib/api';
-    import { Button, TextField, Card, Checkbox, Select } from '$lib/components';
+    import { api, type components } from '#lib/api/index.ts';
+    import { Button, TextField, Card, Checkbox, Select } from '#lib/components/index.ts';
 
     type Shop = components['schemas']['ShopResponse'];
     type ShopItemVariant = components['schemas']['ShopItemVariantResponse'];

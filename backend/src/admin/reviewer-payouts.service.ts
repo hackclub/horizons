@@ -132,7 +132,7 @@ export class ReviewerPayoutsService {
 
     const reviewers = users
       .map((u) => {
-        const c = counts.get(u.userId)!;
+        const c = counts.get(u.userId);
         const paid = paidByUser.get(u.userId);
         const { owedHours, carryover } = this.computeOwed(
           c.beforeUnpaid,
@@ -192,7 +192,10 @@ export class ReviewerPayoutsService {
     dto: UpdateReviewerPayoutFlagsDto,
     requestingUserId: number,
   ) {
-    if (dto.payoutsEnabled === undefined && dto.boostedRateEnabled === undefined) {
+    if (
+      dto.payoutsEnabled === undefined &&
+      dto.boostedRateEnabled === undefined
+    ) {
       throw new BadRequestException(
         'At least one of payoutsEnabled or boostedRateEnabled is required',
       );
@@ -300,7 +303,7 @@ export class ReviewerPayoutsService {
         // Single pool across both eras, oldest first.
         const pool = [...before, ...after].sort(
           (a, b) =>
-            a.reviewedAt!.getTime() - b.reviewedAt!.getTime() ||
+            a.reviewedAt.getTime() - b.reviewedAt.getTime() ||
             a.submissionId - b.submissionId,
         );
         const blocks = Math.floor(pool.length / BASE_REVIEWS_PER_HOUR);
@@ -323,9 +326,7 @@ export class ReviewerPayoutsService {
         );
       }
 
-      const countBefore = paid.filter(
-        (s) => s.reviewedAt! < RATE_CUTOFF,
-      ).length;
+      const countBefore = paid.filter((s) => s.reviewedAt < RATE_CUTOFF).length;
       const countAfter = paid.length - countBefore;
 
       const txn = await tx.transaction.create({

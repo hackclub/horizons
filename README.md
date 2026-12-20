@@ -29,18 +29,20 @@ ADMIN_UI_SERVICE_URL=http://localhost:5174  # Admin
 
 ## Running Locally
 
+Requires Bun 1.5 or newer (the package manager and script runner) and Node 24 (the services still run on Node).
+
 ```bash
 # 1. Install dependencies
-pnpm install
+bun install
 
 # 2. Generate Prisma client
-pnpm --filter backend prisma:generate
+bun --filter backend prisma:generate
 
 # 3. Run database migrations. Requires DB to set up.
-pnpm --filter backend prisma:migrate
+bun --filter backend prisma:migrate
 
 # 4. Start all services concurrently
-pnpm run dev
+bun run dev
 ```
 
 Open `http://localhost:3000` in your browser.

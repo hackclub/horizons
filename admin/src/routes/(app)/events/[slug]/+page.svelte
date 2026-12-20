@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
+	import { asset, resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { onMount, onDestroy, tick } from 'svelte';
-	import { api } from '$lib/api';
-	import { Button, TextField, Checkbox } from '$lib/components';
-	import { theme } from '$lib/themeStore';
+	import { api } from '#lib/api/index.ts';
+	import { Button, TextField, Checkbox } from '#lib/components/index.ts';
+	import { theme } from '#lib/themeStore.ts';
 	import type * as EChartsModule from 'echarts';
-	import yaml from 'js-yaml';
+	import * as yaml from 'js-yaml';
 
-	const slug = $derived($page.params.slug);
+	const slug = $derived(page.params.slug);
 
 	interface QualificationModeCounts {
 		engaged: number;
@@ -133,7 +133,7 @@
 	let qualificationMode = $state<QualificationMode>('approved');
 
 	onMount(async () => {
-		echartsReady = import('echarts').then((mod) => (echarts = mod));
+		echartsReady = import('echarts').then((mod) => echarts = mod);
 		await Promise.all([loadStats(), loadEventConfigs(), loadAttendees()]);
 	});
 
@@ -177,8 +177,8 @@
 
 	async function loadEventConfigs() {
 		try {
-			const resp = await fetch(`${base}/events.yaml`);
-			if (resp.ok) eventConfigs = (yaml.load(await resp.text()) as Record<string, EventConfig>) ?? {};
+			const resp = await fetch(asset('events.yaml'));
+			if (resp.ok) eventConfigs = yaml.load(await resp.text()) as Record<string, EventConfig> ?? {};
 		} catch {}
 	}
 
@@ -237,17 +237,28 @@
 	function getEventLogo(): string | null {
 		if (!slug) return null;
 		const config = eventConfigs[slug];
-		return config?.logo ? `${base}${config.logo}` : null;
+		return config?.logo ? asset(config.logo.slice(1) as Parameters<typeof asset>[0]) : null;
 	}
 
 	function formatDate(d: string) {
 		return new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 	}
 
-	function isDark() { return $theme === 'dark'; }
-	function textColor() { return isDark() ? '#e2e8f0' : '#0f172a'; }
-	function dimColor() { return isDark() ? '#94a3b8' : '#64748b'; }
-	function gridColor() { return isDark() ? '#334155' : '#e2e8f0'; }
+	function isDark() {
+		return $theme === 'dark';
+	}
+
+	function textColor() {
+		return isDark() ? '#e2e8f0' : '#0f172a';
+	}
+
+	function dimColor() {
+		return isDark() ? '#94a3b8' : '#64748b';
+	}
+
+	function gridColor() {
+		return isDark() ? '#334155' : '#e2e8f0';
+	}
 
 	function renderLineChart(
 		el: HTMLDivElement | null,
@@ -328,7 +339,7 @@
 			tooltip: {
 				trigger: 'item',
 				formatter: (p: any) => {
-					const pct = q.signedUp ? ((p.value / q.signedUp) * 100).toFixed(1) : '0.0';
+					const pct = q.signedUp ? (p.value / q.signedUp * 100).toFixed(1) : '0.0';
 					return `<b>${p.name}</b><br/>${p.value} of ${q.signedUp} (${pct}%)`;
 				},
 			},
@@ -355,7 +366,7 @@
 						color: textColor(),
 						fontSize: 11,
 						formatter: (p: any) => {
-							const pct = q.signedUp ? ((p.value / q.signedUp) * 100).toFixed(0) : '0';
+							const pct = q.signedUp ? (p.value / q.signedUp * 100).toFixed(0) : '0';
 							return `${p.value} (${pct}%)`;
 						},
 					},
@@ -390,7 +401,11 @@
 <div class="p-6">
 	<div class="mx-auto max-w-3xl space-y-6">
 		<!-- Back link -->
-		<a href="{base}/events" class="text-xs text-ds-text-secondary hover:text-ds-text">&larr; Back to Events</a>
+
+		<a
+			href="{resolve('')}/events"
+			class="text-xs text-ds-text-secondary hover:text-ds-text"
+		>&larr; Back to Events</a>
 
 		{#if loading}
 			<p class="text-sm text-ds-text-secondary">Loading event...</p>
@@ -421,12 +436,8 @@
 					</p>
 				</div>
 				<div class="flex items-center gap-2">
-					<Button onclick={exportCsv} disabled={exporting}>
-						{exporting ? 'Exporting…' : 'Export CSV'}
-					</Button>
-					<Button onclick={() => (editing = !editing)}>
-						{editing ? 'Cancel' : 'Edit Event'}
-					</Button>
+					<Button onclick={exportCsv} disabled={exporting}>{exporting ? 'Exporting…' : 'Export CSV'}</Button>
+					<Button onclick={() => editing = !editing}>{editing ? 'Cancel' : 'Edit Event'}</Button>
 				</div>
 			</div>
 

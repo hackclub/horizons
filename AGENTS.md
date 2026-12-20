@@ -4,13 +4,13 @@ Instructions for AI coding agents working on this codebase.
 
 ## Project Structure
 
-This is a pnpm monorepo with four services:
+This is a Bun workspace monorepo with four services:
 
 | Service | Stack | Port (dev) | Directory |
 |---------|-------|------------|-----------|
-| Frontend | SvelteKit 5, Svelte 5, Tailwind 4 | 5173 | `frontend/` |
-| Admin | SvelteKit 5, Svelte 5, Tailwind 4 | 5174 | `admin/` |
-| Backend | NestJS 11, Prisma 7, PostgreSQL | 3002 | `backend/` |
+| Frontend | SvelteKit 3, Svelte 5, Vite 8, Tailwind 4 | 5173 | `frontend/` |
+| Admin | SvelteKit 3, Svelte 5, Vite 8, Tailwind 4 | 5174 | `admin/` |
+| Backend | NestJS 12, Prisma 7, PostgreSQL | 3002 | `backend/` |
 | Gateway | Express.js | 3000 | `gateway/` |
 
 The gateway proxies all traffic: `/` → frontend, `/admin/*` → admin, `/api/*` → backend.
@@ -18,21 +18,22 @@ The gateway proxies all traffic: `/` → frontend, `/admin/*` → admin, `/api/*
 ## Commands
 
 ```bash
-pnpm install                              # Install all dependencies
-pnpm run dev                              # Start all services
-pnpm --filter <service> dev               # Start one service
+bun install                              # Install all dependencies
+bun run dev                              # Start all services
+bun --filter <service> dev               # Start one service
 
 # Backend
-cd backend && pnpx prisma generate        # Generate Prisma client (required before first run)
-cd backend && pnpx prisma migrate dev     # Create/apply DB migrations
-pnpm --filter backend lint                # ESLint
-pnpm --filter backend test                # Jest
+cd backend && bunx prisma generate        # Generate Prisma client (required before first run)
+cd backend && bunx prisma migrate dev     # Create/apply DB migrations
+bun --filter backend lint                # oxlint (type-aware)
+bun --filter backend format              # oxfmt
+bun --filter backend test                # Jest
 
 # Frontend / Admin
-pnpm --filter frontend generate:api       # Regenerate OpenAPI types
-pnpm --filter admin generate:api
-pnpm --filter frontend check              # Type check (svelte-check)
-pnpm --filter admin check
+bun --filter frontend generate:api       # Regenerate OpenAPI types
+bun --filter admin generate:api
+bun --filter frontend check              # Type check (svelte-check)
+bun --filter admin check
 ```
 
 ## Backend Modules
@@ -60,10 +61,11 @@ The backend (`backend/src/`) is organized into NestJS feature modules:
 ### Svelte (frontend + admin)
 - Use **Svelte 5 runes**: `$state()`, `$derived()`, `$props()`, `$bindable()`, `$effect()`. Do not use legacy `let` reactivity or `export let`.
 - Use **snippet-based slots**: `{@render children()}`, not `<slot>`.
-- Use the **typed `api` client** from `$lib/api` (openapi-fetch) for all backend calls. Never use raw `fetch`.
+- Use the **typed `api` client** from `#lib/api/index.ts` (openapi-fetch) for all backend calls. Never use raw `fetch`.
 - Use **Tailwind CSS 4** for styling. There is no separate tailwind config file; it runs via the Vite plugin.
 - Import API types from the generated schema: `components['schemas']['TypeName']`.
-- Admin app has a **`/admin` base path** — use `base` from `$app/paths` when building URLs.
+- Admin app has a **`/admin` base path** — use `resolve()` (routes) or `asset()` (static files) from `$app/paths` when building URLs.
+- SvelteKit 3 config lives in the `sveltekit()` plugin options in `vite.config.ts`; there is no `svelte.config.js`.
 
 ### Backend (NestJS)
 - Each feature is a **NestJS module** with controller, service, DTOs (`dto/` subdirectory), and response types.
@@ -82,8 +84,8 @@ Backend serves OpenAPI docs at `/api/docs-json`. Frontend and admin auto-generat
 
 **After any backend change to DTOs, controllers, or response types**, regenerate:
 ```bash
-pnpm --filter frontend generate:api
-pnpm --filter admin generate:api
+bun --filter frontend generate:api
+bun --filter admin generate:api
 ```
 
 Failing to do this will cause type errors in frontend/admin.
@@ -92,7 +94,7 @@ Failing to do this will cause type errors in frontend/admin.
 
 - ORM: Prisma 7 with PostgreSQL
 - Schema: `backend/prisma/schema.prisma`
-- After schema changes: run `pnpx prisma migrate dev` (creates migration) then `pnpx prisma generate` (regenerates client)
+- After schema changes: run `bunx prisma migrate dev` (creates migration) then `bunx prisma generate` (regenerates client)
 - Key models: User, Project, Submission, SubmissionAuditLog, ReviewerNote, ReviewerChecklist, Shop, ShopItem, Transaction, Event, GiftCode, GlobalSettings
 
 ## Authentication
@@ -108,7 +110,7 @@ Conventional commits: `feat:`, `fix:`, `chore:` prefix, lowercase, short descrip
 
 ## Common Pitfalls
 
-- Run `pnpx prisma generate` in `backend/` before first run or after schema changes.
+- Run `bunx prisma generate` in `backend/` before first run or after schema changes.
 - Run `generate:api` for frontend/admin after backend endpoint changes.
 - All 4 services must be running for full functionality (gateway routes everything).
 - Hours are only counted after the `PUBLIC_HACKATIME_CUTOFF_DATE` env var.

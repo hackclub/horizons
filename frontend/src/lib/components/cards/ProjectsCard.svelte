@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import { api } from '$lib/api';
-	import { projectsStore, fetchProjects } from '$lib/store/projectCache';
-	import { ultraPerf } from '$lib/store/settingsCache';
-	import enterSvg from '$lib/assets/prompts/enter.svg';
-	import clickSvg from '$lib/assets/prompts/click.svg';
+	import { api } from '#lib/api/index.ts';
+	import { projectsStore, fetchProjects } from '#lib/store/projectCache.ts';
+	import { ultraPerf } from '#lib/store/settingsCache.ts';
+	import enterSvg from '#lib/assets/prompts/enter.svg';
+	import clickSvg from '#lib/assets/prompts/click.svg';
 
 	interface Props {
 		selected?: boolean;

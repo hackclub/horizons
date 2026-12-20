@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import bgPattern from '$lib/assets/bg pattern.svg';
-	import { onlyBorder } from '$lib/store/settingsCache';
+	import bgPattern from '#lib/assets/bg pattern.svg';
+	import { onlyBorder } from '#lib/store/settingsCache.ts';
 
 	interface Props {
 		class?: string;

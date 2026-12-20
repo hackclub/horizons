@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { createHmac } from 'crypto';
+import { HackatimeAccountStatusResponse } from './response';
 
 interface HackatimeTokenResponse {
   access_token: string;
@@ -15,6 +16,30 @@ interface HackatimeTokenResponse {
   expires_in: number;
   scope: string;
   created_at: number;
+}
+
+export interface HackatimeProjectObject {
+  name?: string;
+  projectName?: string;
+  [key: string]: unknown;
+}
+
+export type HackatimeProjectEntry = string | HackatimeProjectObject;
+
+export type HackatimeProjectsPayload =
+  | HackatimeProjectEntry[]
+  | {
+      projects?: HackatimeProjectEntry[];
+      name?: string;
+      projectName?: string;
+      [key: string]: unknown;
+    };
+
+interface HackatimeStatsResponse {
+  data?: {
+    projects?: { name?: unknown; total_seconds?: unknown }[];
+  };
+  total_seconds?: unknown;
 }
 
 @Injectable()
@@ -52,7 +77,7 @@ export class HackatimeService {
     try {
       const { data, signature } = JSON.parse(
         Buffer.from(encodedState, 'base64url').toString(),
-      );
+      ) as { data: string; signature: string };
       const expectedSignature = createHmac('sha256', this.getStateSecret())
         .update(data)
         .digest('hex');
@@ -61,7 +86,7 @@ export class HackatimeService {
         throw new UnauthorizedException('Invalid state signature');
       }
 
-      const payload = JSON.parse(data);
+      const payload = JSON.parse(data) as { userId: number; timestamp: number };
 
       if (Date.now() - payload.timestamp > this.STATE_TTL_MS) {
         throw new UnauthorizedException('State expired');
@@ -145,7 +170,7 @@ export class HackatimeService {
       throw new UnauthorizedException('Failed to authenticate with Hackatime');
     }
 
-    const tokens: HackatimeTokenResponse = await tokenResponse.json();
+    const tokens = (await tokenResponse.json()) as HackatimeTokenResponse;
 
     const userInfoResponse = await fetch(
       `${this.HACKATIME_BASE_URL}/api/v1/authenticated/me`,
@@ -160,7 +185,9 @@ export class HackatimeService {
       );
     }
 
-    const userInfo = await userInfoResponse.json();
+    const userInfo = (await userInfoResponse.json()) as {
+      id?: string | number;
+    };
     const hackatimeUserId = userInfo.id?.toString();
 
     if (!hackatimeUserId) {
@@ -195,7 +222,9 @@ export class HackatimeService {
     };
   }
 
-  async checkHackatimeAccountStatus(userEmail: string): Promise<any> {
+  async checkHackatimeAccountStatus(
+    userEmail: string,
+  ): Promise<HackatimeAccountStatusResponse> {
     const user = await this.prisma.user.findUnique({
       where: { email: userEmail },
       select: {
@@ -233,7 +262,9 @@ export class HackatimeService {
     };
   }
 
-  async getAllHackatimeProjects(userEmail: string): Promise<any> {
+  async getAllHackatimeProjects(
+    userEmail: string,
+  ): Promise<HackatimeProjectsPayload> {
     const user = await this.prisma.user.findUnique({
       where: { email: userEmail },
     });
@@ -285,7 +316,7 @@ export class HackatimeService {
       );
     }
 
-    const data = await res.json();
+    const data = (await res.json()) as HackatimeProjectsPayload;
     return this.stripHackatimePlaceholders(data);
   }
 
@@ -295,12 +326,16 @@ export class HackatimeService {
     return typeof name === 'string' && /^<<.*>>$/.test(name.trim());
   }
 
-  private stripHackatimePlaceholders(data: any): any {
+  private stripHackatimePlaceholders(
+    data: HackatimeProjectsPayload,
+  ): HackatimeProjectsPayload {
     if (Array.isArray(data)) {
       return data.filter(
-        (project: any) =>
+        (project) =>
           !this.isHackatimePlaceholderName(
-            project?.name || project?.projectName || project,
+            typeof project === 'string'
+              ? project
+              : project?.name || project?.projectName || project,
           ),
       );
     }
@@ -309,9 +344,11 @@ export class HackatimeService {
       return {
         ...data,
         projects: data.projects.filter(
-          (project: any) =>
+          (project) =>
             !this.isHackatimePlaceholderName(
-              project?.name || project?.projectName || project,
+              typeof project === 'string'
+                ? project
+                : project?.name || project?.projectName || project,
             ),
         ),
       };
@@ -351,7 +388,7 @@ export class HackatimeService {
       return null;
     }
     if (!res.ok) return null;
-    const data = await res.json();
+    const data = (await res.json()) as HackatimeProjectsPayload;
     const stripped = this.stripHackatimePlaceholders(data);
     const list = Array.isArray(stripped)
       ? stripped
@@ -359,13 +396,15 @@ export class HackatimeService {
         ? stripped.projects
         : [];
     return list
-      .map((p: any) =>
+      .map((p) =>
         typeof p === 'string' ? p : p?.name || p?.projectName || null,
       )
       .filter((name: unknown): name is string => typeof name === 'string');
   }
 
-  async getUnlinkedHackatimeProjects(userEmail: string): Promise<any> {
+  async getUnlinkedHackatimeProjects(
+    userEmail: string,
+  ): Promise<HackatimeProjectsPayload> {
     const allProjects = await this.getAllHackatimeProjects(userEmail);
 
     const user = await this.prisma.user.findUnique({
@@ -392,23 +431,25 @@ export class HackatimeService {
     });
 
     if (Array.isArray(allProjects)) {
-      return allProjects.filter(
-        (project: any) =>
-          !linkedProjectNames.has(
-            project.name || project.projectName || project,
-          ),
-      );
+      return allProjects.filter((project) => {
+        const key =
+          typeof project === 'string'
+            ? project
+            : project.name || project.projectName || project;
+        return typeof key !== 'string' || !linkedProjectNames.has(key);
+      });
     }
 
     if (allProjects.projects && Array.isArray(allProjects.projects)) {
       return {
         ...allProjects,
-        projects: allProjects.projects.filter(
-          (project: any) =>
-            !linkedProjectNames.has(
-              project.name || project.projectName || project,
-            ),
-        ),
+        projects: allProjects.projects.filter((project) => {
+          const key =
+            typeof project === 'string'
+              ? project
+              : project.name || project.projectName || project;
+          return typeof key !== 'string' || !linkedProjectNames.has(key);
+        }),
       };
     }
 
@@ -428,7 +469,7 @@ export class HackatimeService {
   async getLinkedHackatimeProjects(
     userEmail: string,
     projectId: number,
-  ): Promise<any> {
+  ): Promise<HackatimeProjectsPayload> {
     const user = await this.prisma.user.findUnique({
       where: { email: userEmail },
       select: { userId: true },
@@ -458,19 +499,25 @@ export class HackatimeService {
     );
 
     if (Array.isArray(allProjects)) {
-      return allProjects.filter((project: any) =>
-        linkedProjectNames.has(project.name || project.projectName || project),
-      );
+      return allProjects.filter((project) => {
+        const key =
+          typeof project === 'string'
+            ? project
+            : project.name || project.projectName || project;
+        return typeof key === 'string' && linkedProjectNames.has(key);
+      });
     }
 
     if (allProjects.projects && Array.isArray(allProjects.projects)) {
       return {
         ...allProjects,
-        projects: allProjects.projects.filter((project: any) =>
-          linkedProjectNames.has(
-            project.name || project.projectName || project,
-          ),
-        ),
+        projects: allProjects.projects.filter((project) => {
+          const key =
+            typeof project === 'string'
+              ? project
+              : project.name || project.projectName || project;
+          return typeof key === 'string' && linkedProjectNames.has(key);
+        }),
       };
     }
 
@@ -610,9 +657,7 @@ export class HackatimeService {
     // accept ISO datetimes with numeric offsets (not `Z`), so shift the
     // instant instead of changing it.
     const submission = await this.prisma.submission.findFirst({
-      where: submissionId
-        ? { submissionId, projectId }
-        : { projectId },
+      where: submissionId ? { submissionId, projectId } : { projectId },
       orderBy: { createdAt: 'desc' },
       select: { createdAt: true },
     });
@@ -664,33 +709,50 @@ export class HackatimeService {
     let shipTotalSeconds: number;
     let shipAiSeconds: number;
     try {
-      [totalSeconds, aiSeconds, perProjectDurations, shipTotalSeconds, shipAiSeconds] =
-        await Promise.all([
-          this.fetchBreakdownSeconds(account, names, token, cutoffDate),
-          this.fetchBreakdownSeconds(
-            account,
-            names,
-            token,
-            cutoffDate,
-            this.AI_BREAKDOWN_CATEGORIES,
-          ),
-          token
-            ? this.fetchHackatimePerProjectDurations(account, names, token, cutoffDate)
-            : Promise.resolve(new Map<string, number>()),
-          shipEndDate
-            ? this.fetchBreakdownSeconds(account, names, token, cutoffDate, undefined, shipEndDate)
-            : Promise.resolve(0),
-          shipEndDate
-            ? this.fetchBreakdownSeconds(
-                account,
-                names,
-                token,
-                cutoffDate,
-                this.AI_BREAKDOWN_CATEGORIES,
-                shipEndDate,
-              )
-            : Promise.resolve(0),
-        ]);
+      [
+        totalSeconds,
+        aiSeconds,
+        perProjectDurations,
+        shipTotalSeconds,
+        shipAiSeconds,
+      ] = await Promise.all([
+        this.fetchBreakdownSeconds(account, names, token, cutoffDate),
+        this.fetchBreakdownSeconds(
+          account,
+          names,
+          token,
+          cutoffDate,
+          this.AI_BREAKDOWN_CATEGORIES,
+        ),
+        token
+          ? this.fetchHackatimePerProjectDurations(
+              account,
+              names,
+              token,
+              cutoffDate,
+            )
+          : Promise.resolve(new Map<string, number>()),
+        shipEndDate
+          ? this.fetchBreakdownSeconds(
+              account,
+              names,
+              token,
+              cutoffDate,
+              undefined,
+              shipEndDate,
+            )
+          : Promise.resolve(0),
+        shipEndDate
+          ? this.fetchBreakdownSeconds(
+              account,
+              names,
+              token,
+              cutoffDate,
+              this.AI_BREAKDOWN_CATEGORIES,
+              shipEndDate,
+            )
+          : Promise.resolve(0),
+      ]);
     } catch (error) {
       // An upstream Hackatime auth rejection (e.g. an expired/invalid
       // HACKATIME_API_KEY) throws UnauthorizedException in fetchBreakdownSeconds.
@@ -886,7 +948,7 @@ export class HackatimeService {
       });
 
       if (response.ok) {
-        const responseData = await response.json();
+        const responseData = (await response.json()) as HackatimeStatsResponse;
         const projects = responseData?.data?.projects;
 
         if (projects && Array.isArray(projects)) {
@@ -950,7 +1012,7 @@ export class HackatimeService {
         );
       }
 
-      const responseData = await response.json();
+      const responseData = (await response.json()) as HackatimeStatsResponse;
       // With `total_seconds=true`, Hackatime returns `{ total_seconds: <n> }`
       // at the top level — NOT under `data`. Reading the wrong path here
       // silently returned 0 and zeroed users' nowHackatimeHours on refresh.
@@ -1046,7 +1108,7 @@ export class HackatimeService {
         );
       }
 
-      const responseData = await response.json();
+      const responseData = (await response.json()) as HackatimeStatsResponse;
       const totalSeconds = responseData?.total_seconds;
       if (typeof totalSeconds !== 'number') {
         throw new Error(

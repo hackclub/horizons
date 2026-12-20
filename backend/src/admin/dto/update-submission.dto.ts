@@ -1,4 +1,10 @@
-import { IsOptional, IsString, IsNumber, MaxLength, Min } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  IsNumber,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /**

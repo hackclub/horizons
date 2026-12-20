@@ -139,7 +139,7 @@ export class QueueItemResponse {
 
   @ApiProperty({
     description:
-      "True when the project owner holds an EventTicket transaction for their pinned event.",
+      'True when the project owner holds an EventTicket transaction for their pinned event.',
   })
   boughtTicket: boolean;
 

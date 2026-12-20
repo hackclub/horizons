@@ -13,12 +13,12 @@ export const SHARED_CHANNELS = [
 // slug -> channel ID for each subevent. Users whose pinned event is missing
 // from this map won't be invited to a subevent channel.
 export const SUBEVENT_CHANNELS: Record<string, string> = {
-  'arcana': 'C0AKNMLG2P5',
-  'crux': 'C0ANDKD8DJB',
-  'equinox': 'C0ANDFRS9RD',
-  'europa': 'C0AL61QF4R5',
-  'polaris': 'C0AKL0G0FFF',
-  'sol': 'C0ANDKA6NKH',
+  arcana: 'C0AKNMLG2P5',
+  crux: 'C0ANDKD8DJB',
+  equinox: 'C0ANDFRS9RD',
+  europa: 'C0AL61QF4R5',
+  polaris: 'C0AKL0G0FFF',
+  sol: 'C0ANDKA6NKH',
 };
 
 export const REMOVE_ACTION_ID = 'horizons_remove_from_channels';

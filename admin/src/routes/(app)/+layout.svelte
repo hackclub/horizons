@@ -1,10 +1,10 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { page } from '$app/stores';
-    import { base } from '$app/paths';
-    import { Sidebar, CommandPalette } from '$lib/components';
-    import { ensureUser } from '$lib/auth';
-    import { isPrivileged } from '$lib/roles';
+    import { page } from '$app/state';
+    import { resolve } from '$app/paths';
+    import { Sidebar, CommandPalette } from '#lib/components/index.ts';
+    import { ensureUser } from '#lib/auth.ts';
+    import { isPrivileged } from '#lib/roles.ts';
 
     let { children } = $props();
 
@@ -20,14 +20,14 @@
         const userData = await ensureUser();
         if (!userData) {
             // Preserve the intended destination so login lands back here.
-            const next = encodeURIComponent(
-                window.location.pathname + window.location.search,
-            );
-            window.location.href = `${base}/login?next=${next}`;
+            const next = encodeURIComponent(window.location.pathname + window.location.search);
+
+            window.location.href = resolve(`login?next=${next}`);
+
             return;
         }
         if (!isPrivileged(userData.roles)) {
-            window.location.href = `${base}/login`;
+            window.location.href = resolve(`login`);
             return;
         }
         user = userData as any;
@@ -35,7 +35,7 @@
     });
 
     $effect(() => {
-        const isOnReview = $page.url.pathname.startsWith(`${base}/review`);
+        const isOnReview = page.url.pathname.startsWith(resolve(`review`));
         if (isOnReview && !wasOnReview) {
             sidebarCollapsed = true;
         }
@@ -48,13 +48,9 @@
         <p class="font-dm text-lg text-ds-text-secondary">Loading...</p>
     </div>
 {:else}
-<div class="flex min-h-screen bg-ds-bg font-dm">
-    <Sidebar {user} bind:collapsed={sidebarCollapsed} />
-
-    <main class="flex-1 overflow-x-hidden">
-        {@render children()}
-    </main>
-
-    <CommandPalette />
-</div>
+    <div class="flex min-h-screen bg-ds-bg font-dm">
+        <Sidebar user={user} bind:collapsed={sidebarCollapsed} />
+        <main class="flex-1 overflow-x-hidden">{@render children()}</main>
+        <CommandPalette />
+    </div>
 {/if}

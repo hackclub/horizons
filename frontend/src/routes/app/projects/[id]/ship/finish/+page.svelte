@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import heroPlaceholder from '$lib/assets/projects/hero-placeholder.png';
-	import { api } from '$lib/api';
-	import { invalidateProjectCaches } from '$lib/store/projectDetailCache';
-	import TurbulentImage from '$lib/components/TurbulentImage.svelte';
-	import { FormCard, FormButtons, FormError } from '$lib/components/form';
-	import BackButton from '$lib/components/BackButton.svelte';
+	import heroPlaceholder from '#lib/assets/projects/hero-placeholder.png';
+	import { api } from '#lib/api/index.ts';
+	import { invalidateProjectCaches } from '#lib/store/projectDetailCache.ts';
+	import TurbulentImage from '#lib/components/TurbulentImage.svelte';
+	import { FormCard, FormButtons, FormError } from '#lib/components/form/index.ts';
+	import BackButton from '#lib/components/BackButton.svelte';
 
-	const projectId = $derived($page.params.id);
+	const projectId = $derived(page.params.id ?? '');
 
 	let loading = $state(true);
 	let submitting = $state(false);
@@ -61,7 +61,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window onkeydown={handleKeydown}></svelte:window>
 
 <div class="relative size-full">
 	{#if loading}

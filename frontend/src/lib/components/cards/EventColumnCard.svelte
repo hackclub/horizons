@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { EventConfig } from '$lib/events/types';
-	import { ultraPerf } from '$lib/store/settingsCache';
-	import { pollWhileVisible } from '$lib/perf';
+	import type { EventConfig } from '#lib/events/types.ts';
+	import { ultraPerf } from '#lib/store/settingsCache.ts';
+	import { pollWhileVisible } from '#lib/perf.ts';
 
 	interface Props {
 		slug: string;

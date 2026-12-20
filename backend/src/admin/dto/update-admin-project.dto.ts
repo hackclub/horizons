@@ -57,7 +57,10 @@ export class UpdateAdminProjectDto {
   @IsOptional()
   journalUrl?: string | null;
 
-  @ApiPropertyOptional({ nullable: true, description: 'Hack Club CDN URL only' })
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Hack Club CDN URL only',
+  })
   @ValidateIf((_, v) => v !== null && v !== '')
   @IsCdnUrl()
   @IsOptional()

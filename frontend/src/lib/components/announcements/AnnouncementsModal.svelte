@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { scale } from 'svelte/transition';
 	import { backOut, cubicOut } from 'svelte/easing';
-	import { reduceAnimations } from '$lib/store/settingsCache';
+	import { reduceAnimations } from '#lib/store/settingsCache.ts';
 	import Markdown from './Markdown.svelte';
 	import PulseDot from './PulseDot.svelte';
-	import type { UserAnnouncement } from '$lib/store/announcementsCache';
+	import type { UserAnnouncement } from '#lib/store/announcementsCache.ts';
 
 	let {
 		items,

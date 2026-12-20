@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { api, type components } from '$lib/api';
-	import { Button, TextField } from '$lib/components';
+	import { api, type components } from '#lib/api/index.ts';
+	import { Button, TextField } from '#lib/components/index.ts';
 
 	type CommunityEventResponse = components['schemas']['CommunityEventResponse'];
 
@@ -11,14 +11,10 @@
 	let search = $state('');
 
 	const HIDE_AFTER_MS = 48 * 60 * 60 * 1000;
+	let visibleEvents = $derived(events.filter((e) => new Date(e.end).getTime() >= Date.now() - HIDE_AFTER_MS));
 
-	let visibleEvents = $derived(
-		events.filter((e) => new Date(e.end).getTime() >= Date.now() - HIDE_AFTER_MS),
-	);
-
-	let filteredEvents = $derived(
-		search.trim()
-			? visibleEvents.filter((e) => e.name.toLowerCase().includes(search.toLowerCase()))
+	let filteredEvents = $derived(search.trim()
+		? visibleEvents.filter((e) => e.name.toLowerCase().includes(search.toLowerCase()))
 			: visibleEvents,
 	);
 
@@ -54,13 +50,13 @@
 			<h1 class="text-2xl font-semibold text-ds-text">Community Events</h1>
 			<div class="flex items-center gap-2">
 				<a
-					href="{base}/community-events/all"
+					href="{resolve('')}/community-events/all"
 					class="rounded-lg border border-ds-border bg-ds-surface px-3 py-1.5 text-sm font-medium text-ds-text shadow-[var(--color-ds-shadow)] hover:border-ds-text-secondary"
 				>
 					View All
 				</a>
 				<a
-					href="{base}/community-events/new"
+					href="{resolve('')}/community-events/new"
 					class="rounded-lg border border-ds-border bg-ds-surface px-3 py-1.5 text-sm font-medium text-ds-text shadow-[var(--color-ds-shadow)] hover:border-ds-text-secondary"
 				>
 					+ New Event
@@ -78,7 +74,7 @@
 			<div class="space-y-3">
 				{#each filteredEvents as event (event.communityEventId)}
 					<a
-						href="{base}/community-events/{event.communityEventId}"
+						href="{resolve('')}/community-events/{event.communityEventId}"
 						class="block rounded-lg border border-ds-border bg-ds-surface2 p-3 shadow-[var(--color-ds-shadow)] hover:border-ds-text-secondary transition-colors"
 					>
 						<div class="flex items-start justify-between gap-4">
