@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import { base } from '$app/paths';
-	import { theme, toggleTheme } from '$lib/themeStore';
-	import { api } from '$lib/api';
-	import { clearUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { theme, toggleTheme } from '#lib/themeStore.ts';
+	import { api } from '#lib/api/index.ts';
+	import { clearUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
 	import {
 		Home,
 		PlaySquare,
@@ -26,7 +26,7 @@
 		Moon,
 		Sun,
 		LogOut
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 
 	type NavItem = {
 		href: string;
@@ -80,7 +80,7 @@
 	};
 
 	function isActive(href: string): boolean {
-		const path = $page.url.pathname.replace(/^\/admin/, '');
+		const path = page.url.pathname.replace(/^\/admin/, '');
 		if (href === '/') return path === '' || path === '/';
 		return path === href || path.startsWith(href + '/');
 	}
@@ -98,7 +98,7 @@
 			// Session may already be dead server-side — proceed to login anyway.
 		}
 		clearUser();
-		window.location.href = `${base}/login`;
+		window.location.href = resolve(`login`);
 	}
 
 	function navItemClass(active: boolean, tint?: string): string {
@@ -117,12 +117,21 @@
 	style="transition: width 0.2s ease"
 >
 	<!-- Logo + collapse toggle -->
-	<div class="flex items-center px-3 pb-2 pt-4 {collapsed ? 'justify-center' : 'justify-between'}">
-		<img src="{base}/logos/horizons_admin_icon.svg" alt="Horizons" class="size-6" class:invert={$theme === 'dark'} />
+
+	<div
+		class="flex items-center px-3 pb-2 pt-4 {collapsed ? 'justify-center' : 'justify-between'}"
+	>
+		<img
+			src="{resolve('')}/logos/horizons_admin_icon.svg"
+			alt="Horizons"
+			class="size-6"
+			class:invert={$theme === 'dark'}
+		/>
+
 		{#if !collapsed}
 			<button
 				class="rounded p-0.5 text-ds-text-placeholder hover:text-ds-text"
-				onclick={() => (collapsed = true)}
+				onclick={() => collapsed = true}
 				title="Collapse sidebar"
 			>
 				<PanelLeftClose size={16} />
@@ -134,7 +143,7 @@
 		<div class="flex justify-center px-1">
 			<button
 				class="rounded p-1.5 text-ds-text-placeholder hover:text-ds-text"
-				onclick={() => (collapsed = false)}
+				onclick={() => collapsed = false}
 				title="Expand sidebar"
 			>
 				<PanelLeftOpen size={16} />
@@ -148,7 +157,7 @@
 			{#each navItems as item}
 				{@const active = isActive(item.href)}
 				<a
-					href="{base}{item.href}"
+					href="{resolve('')}{item.href}"
 					class="flex items-center rounded-lg transition-[border-color,box-shadow,background-color] duration-200
 						{collapsed ? 'justify-center p-2' : 'gap-1.5 p-2 text-xs'}
 						{navItemClass(active, item.tint)}"
@@ -183,7 +192,7 @@
 			<!-- Settings link (admin/superadmin only) -->
 			{#if !isEventViewerOnly}
 				<a
-					href="{base}{settingsItem.href}"
+					href="{resolve('')}{settingsItem.href}"
 					class="flex items-center rounded-lg border border-transparent transition-[border-color,box-shadow,background-color] duration-200
 						{collapsed ? 'justify-center p-2' : 'gap-1.5 p-2 text-xs'}
 						{isActive(settingsItem.href)
@@ -201,7 +210,7 @@
 			<!-- Superadmin-only links -->
 			{#if isSuperadmin}
 				<a
-					href="{base}/manage-admins"
+					href="{resolve('')}/manage-admins"
 					class="flex items-center rounded-lg border border-transparent transition-[border-color,box-shadow,background-color] duration-200
 						{collapsed ? 'justify-center p-2' : 'gap-1.5 p-2 text-xs'}
 						{isActive('/manage-admins')
@@ -215,7 +224,7 @@
 					{/if}
 				</a>
 				<a
-					href="{base}/import"
+					href="{resolve('')}/import"
 					class="flex items-center rounded-lg border border-transparent transition-[border-color,box-shadow,background-color] duration-200
 						{collapsed ? 'justify-center p-2' : 'gap-1.5 p-2 text-xs'}
 						{isActive('/import')

@@ -55,6 +55,7 @@ export class HuddlesService implements OnModuleInit {
       await this.fetchHuddles([HORIZONS_SLACK_CHANNEL]);
       this.logger.log('Slack edge credentials verified');
     } catch (err) {
+      // oxlint-disable-next-line typescript/no-base-to-string -- non-Error throwables are logged as-is
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error(
         `Slack edge credential probe failed — huddle endpoint will 502 until SLACK_CLIENT_TOKEN / SLACK_EDGE_HEADERS are refreshed. (${message})`,
@@ -65,7 +66,7 @@ export class HuddlesService implements OnModuleInit {
   private parseHeaders(raw: string): Record<string, string> | null {
     if (!raw) return null;
     try {
-      const parsed = JSON.parse(raw);
+      const parsed: unknown = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
         return parsed as Record<string, string>;
       }
@@ -97,7 +98,7 @@ export class HuddlesService implements OnModuleInit {
         method: 'POST',
         headers: {
           'Content-Type': 'text/plain;charset=UTF-8',
-          ...(this.edgeHeaders ?? {}),
+          ...this.edgeHeaders,
         },
         body: JSON.stringify({
           token: this.clientToken,

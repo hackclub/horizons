@@ -6,12 +6,12 @@ TypeScript, run with `bun`, env loaded from `backend/.env` via `dotenv`.
 
 ## Setup
 
-1. Add `airtable` to [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) under
-   `packages:` and run `pnpm install` at the repo root.
+1. Add `airtable` to the `workspaces` list in the root
+   [`package.json`](../package.json) and run `bun install` at the repo root.
 2. Make sure [`backend/.env`](../backend/.env) has the env vars listed at the
    top of each script (or drop overrides in `airtable/.env`).
 3. The Prisma client is reused from `backend/generated/prisma/client`. Run
-   `pnpm --filter backend prisma:generate` first if you haven't already.
+   `bun --filter backend prisma:generate` first if you haven't already.
 
 ## Scripts
 

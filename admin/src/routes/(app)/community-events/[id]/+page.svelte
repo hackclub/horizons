@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { api, type components } from '$lib/api';
-	import { Button, TextField, Checkbox } from '$lib/components';
+	import { api, type components } from '#lib/api/index.ts';
+	import { Button, TextField, Checkbox } from '#lib/components/index.ts';
 
 	type CommunityEventResponse = components['schemas']['CommunityEventResponse'];
 
-	const id = $derived($page.params.id ?? '');
+	const id = $derived(page.params.id ?? '');
 
 	let event = $state<CommunityEventResponse | null>(null);
 	let loading = $state(true);
@@ -111,7 +111,7 @@
 				editError = (err as any)?.message ?? 'Failed to delete';
 				return;
 			}
-			goto(`${base}/community-events`);
+			goto(resolve(`community-events`));
 		} finally {
 			deleting = false;
 		}
@@ -132,9 +132,10 @@
 
 <div class="p-6">
 	<div class="mx-auto max-w-3xl space-y-6">
-		<a href="{base}/community-events" class="text-xs text-ds-text-secondary hover:text-ds-text">
-			&larr; Back to Community Events
-		</a>
+		<a
+			href="{resolve('')}/community-events"
+			class="text-xs text-ds-text-secondary hover:text-ds-text"
+		>&larr; Back to Community Events</a>
 
 		{#if loading}
 			<p class="text-sm text-ds-text-secondary">Loading event...</p>
@@ -159,9 +160,8 @@
 						<p class="text-sm text-ds-text-secondary">{event.tagline}</p>
 					{/if}
 				</div>
-				<Button onclick={() => (editing = !editing)}>
-					{editing ? 'Cancel' : 'Edit'}
-				</Button>
+
+				<Button onclick={() => editing = !editing}>{editing ? 'Cancel' : 'Edit'}</Button>
 			</div>
 
 			{#if event.joinInfo}

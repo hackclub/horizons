@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { reduceAnimations } from '$lib/store/settingsCache';
+import { reduceAnimations } from '#lib/store/settingsCache.ts';
 
 export type NavDirection = 'up' | 'down' | 'left' | 'right';
 

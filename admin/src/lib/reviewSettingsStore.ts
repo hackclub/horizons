@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 // What the focused review view does right after a reviewer submits an
 // approve/reject verdict:

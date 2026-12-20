@@ -2,10 +2,10 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import BackButton from '$lib/components/BackButton.svelte';
-	import CheckoutConfirmModal from '$lib/components/CheckoutConfirmModal.svelte';
-	import { EXIT_DURATION } from '$lib';
-	import { api } from '$lib/api';
+	import BackButton from '#lib/components/BackButton.svelte';
+	import CheckoutConfirmModal from '#lib/components/CheckoutConfirmModal.svelte';
+	import { EXIT_DURATION } from '#lib';
+	import { api } from '#lib/api/index.ts';
 
 	interface ShopItem {
 		itemId: number;

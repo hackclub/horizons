@@ -1,7 +1,7 @@
 <script lang="ts">
-	import slackSvg from '$lib/assets/home/slack.svg';
-	import enterSvg from '$lib/assets/prompts/enter.svg';
-	import clickSvg from '$lib/assets/prompts/click.svg';
+	import slackSvg from '#lib/assets/home/slack.svg';
+	import enterSvg from '#lib/assets/prompts/enter.svg';
+	import clickSvg from '#lib/assets/prompts/click.svg';
 
 	interface Props {
 		selected?: boolean;

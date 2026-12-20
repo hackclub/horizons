@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { goto, beforeNavigate } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
+	import { asset, resolve } from '$app/paths';
+	import { page } from '$app/state';
 
 	import TopBar from '../components/TopBar.svelte';
 	import UserInfo from '../components/UserInfo.svelte';
@@ -21,12 +21,12 @@
 	import ManifestLookup from '../components/ManifestLookup.svelte';
 	import ClaimConflictModal from '../components/ClaimConflictModal.svelte';
 	import { createClaimManager } from '../claimManager';
-	import { api, type components } from '$lib/api';
-	import { ensureUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
-	import { getQueue, getPastReviews, getFraudRejected, invalidateReviewData } from '$lib/reviewCache';
+	import { api, type components } from '#lib/api/index.ts';
+	import { ensureUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
+	import { getQueue, getPastReviews, getFraudRejected, invalidateReviewData } from '#lib/reviewCache.ts';
 	import { get } from 'svelte/store';
-	import { afterVerdict } from '$lib/reviewSettingsStore';
+	import { afterVerdict } from '#lib/reviewSettingsStore.ts';
 	import confetti from 'canvas-confetti';
 
 	type QueueItem = components['schemas']['QueueItemResponse'];
@@ -36,7 +36,7 @@
 	type ClaimInfo = components['schemas']['ClaimInfoResponse'];
 	type SentToAdminInfo = components['schemas']['SentToAdminInfoResponse'];
 
-	let projectId = $derived(Number($page.params.projectId));
+	let projectId = $derived(Number(page.params.projectId));
 
 	// Current user role — gates superadmin-only verdict overrides on finalized
 	// submissions (approved↔rejected flips).
@@ -247,7 +247,7 @@
 	});
 
 	function playFraudAudio() {
-		if (!fraudAudio) fraudAudio = new Audio(`${base}/wholikestofraudy.mp3`);
+		if (!fraudAudio) fraudAudio = new Audio(asset('wholikestofraudy.mp3'));
 		void fraudAudio.play().then(
 			() => { fraudAudioBlocked = false; },
 			() => { fraudAudioBlocked = true; },
@@ -260,7 +260,7 @@
 		if (fraudCelebrationFiredFor === currentSubmission.submissionId) return;
 		fraudCelebrationFiredFor = currentSubmission.submissionId;
 
-		fraudAudio = new Audio(`${base}/wholikestofraudy.mp3`);
+		fraudAudio = new Audio(asset('wholikestofraudy.mp3'));
 		// Browsers block autoplay without a recent user gesture. Try anyway —
 		// the navigation click usually counts — and on failure surface a
 		// "click to hear" button on the fraud page so reviewers can opt in.
@@ -319,7 +319,7 @@
 		// submission (e.g. an older resubmission) rather than always landing
 		// on the latest. The id is enough to fetch — start immediately and let
 		// the queue position resolve in the background.
-		const queryParam = $page.url.searchParams.get('submissionId');
+		const queryParam = page.url.searchParams.get('submissionId');
 		if (queryParam) {
 			const qId = Number(queryParam);
 			if (!Number.isNaN(qId)) {
@@ -339,7 +339,7 @@
 		// (instant when cached).
 		queue = await queuePromise;
 
-		const item = queue.find(q => q.projectId === projectId);
+		const item = queue.find((q) => q.projectId === projectId);
 		if (item) {
 			currentIndex = queue.indexOf(item);
 			await loadSubmissionDetail(item.submissionId);
@@ -373,7 +373,7 @@
 		if (submissionId === currentSubmission?.submissionId) return;
 		// Keep the URL in sync without triggering a full navigation so in-memory
 		// state (notes, checklist) reloads cleanly via loadSubmissionDetail.
-		const url = new URL($page.url);
+		const url = new URL(page.url.href);
 		url.searchParams.set('submissionId', String(submissionId));
 		history.replaceState(history.state, '', url);
 		await loadSubmissionDetail(submissionId);
@@ -416,7 +416,7 @@
 
 	function dismissClaimConflict() {
 		conflictClaim = null;
-		goto(`${base}/review`);
+		goto(resolve(`review`));
 	}
 
 	onDestroy(() => {
@@ -435,10 +435,11 @@
 	// individually, so we prompt unconditionally rather than guess.
 	const LEAVE_PROMPT_MESSAGE = 'Are you sure you want to leave this page? Any unsaved changes will be lost.';
 
-	beforeNavigate(({ cancel, to }) => {
+	beforeNavigate(({ cancel, to, shallow, type }) => {
+		if (shallow && type === 'goto') return;
 		if (skipLeavePrompt) return;
 		// Same-page param-only changes (e.g. ?submissionId=…) shouldn't prompt.
-		if (to && to.url.pathname === $page.url.pathname) return;
+		if (to && to.url.pathname === page.url.pathname) return;
 		if (!confirm(LEAVE_PROMPT_MESSAGE)) cancel();
 	});
 
@@ -518,11 +519,9 @@
 		hourBreakdownLoading = true;
 		aiScope = 'ship';
 		try {
-			const { data } = await api.GET(
-				'/api/reviewer/projects/{id}/hour-breakdown',
-				{ params: { path: { id: projectId }, query: { submissionId } } },
-			);
-			hourBreakdown = (data as HourBreakdown | undefined) ?? null;
+			const { data } = await api.GET('/api/reviewer/projects/{id}/hour-breakdown', { params: { path: { id: projectId }, query: { submissionId } } });
+
+			hourBreakdown = data as HourBreakdown | undefined ?? null;
 		} catch {
 			hourBreakdown = null;
 		} finally {
@@ -625,13 +624,13 @@
 
 	// Navigation
 	function goBack() {
-		goto(`${base}/review`);
+		goto(resolve(`review`));
 	}
 
 	async function navigateTo(index: number) {
 		if (index < 0 || index >= queue.length) return;
 		currentIndex = index;
-		goto(`${base}/review/${queue[index].projectId}`);
+		goto(resolve(`review/${queue[index].projectId}`));
 	}
 
 	async function navigateNext() {
@@ -731,10 +730,11 @@
 			<div
 				class="text-7xl font-extrabold text-center"
 				style="background-image: linear-gradient(90deg, #ff4d4d, #ffae00, #ffe600, #4dff88, #4dd0ff, #b14dff, #ff4dd0); -webkit-background-clip: text; background-clip: text; color: transparent;"
+			>This project is fraud :D</div>
+
+			<p
+				class="text-[12px] text-rv-dim max-w-105 text-center m-0"
 			>
-				This project is fraud :D
-			</div>
-			<p class="text-[12px] text-rv-dim max-w-105 text-center m-0">
 				Fraud has flagged Project #{projectId} — no review needed. The user sees this submission as still pending so they get no feedback.
 			</p>
 			{#if fraudAudioBlocked}
@@ -746,10 +746,16 @@
 				</button>
 			{/if}
 			<div class="flex flex-wrap gap-2 justify-center mt-3">
-				<button class="bg-rv-surface2 border border-rv-border text-rv-text px-5 py-2 rounded-md cursor-pointer font-inherit hover:border-rv-accent" onclick={goBack}>← Back to Gallery</button>
 				<button
 					class="bg-rv-surface2 border border-rv-border text-rv-text px-5 py-2 rounded-md cursor-pointer font-inherit hover:border-rv-accent"
-					onclick={() => { fraudOverrideRevealed = true; }}
+					onclick={goBack}
+				>← Back to Gallery</button>
+
+				<button
+					class="bg-rv-surface2 border border-rv-border text-rv-text px-5 py-2 rounded-md cursor-pointer font-inherit hover:border-rv-accent"
+					onclick={() => {
+						fraudOverrideRevealed = true;
+					}}
 					title="Bypass the fraud screen and inspect the project (e.g. to sanity-check Joe or investigate an appeal)."
 				>
 					View project anyway →
@@ -778,7 +784,7 @@
 			</div>
 		{/if}
 		<TopBar
-			{currentIndex}
+			currentIndex={currentIndex}
 			totalCount={queueLength}
 			onNext={navigateNext}
 			onPrev={navigatePrev}
@@ -804,7 +810,7 @@
 					joeJustification={currentSubmission?.project.joeJustification ?? null}
 					submissionDate={currentSubmission?.createdAt ?? null}
 					hackatimeProjects={currentSubmission?.project.nowHackatimeProjects ?? []}
-					{isAdmin}
+					isAdmin={isAdmin}
 					loading={submissionLoading}
 				/>
 
@@ -860,7 +866,13 @@
 
 			<!-- CENTER PANEL -->
 			<div class="flex flex-col overflow-hidden">
-				<TabBar tabs={centerTabs} {activeTab} onTabChange={(id) => { activeTab = id; }} />
+				<TabBar
+					tabs={centerTabs}
+					activeTab={activeTab}
+					onTabChange={(id) => {
+						activeTab = id;
+					}}
+				/>
 
 				<div class="flex-1 overflow-hidden relative">
 					<div class="absolute inset-0" class:hidden={activeTab !== 'readme'}>
@@ -891,7 +903,7 @@
 								submissionId={currentSubmission.submissionId}
 								approvalStatus={currentSubmission.approvalStatus as 'pending' | 'approved' | 'rejected'}
 								isSuperadmin={isSuperadmin}
-								{isAdmin}
+								isAdmin={isAdmin}
 								sentToAdmin={currentSubmission.sentToAdmin ?? null}
 								onSentToAdminChange={handleSentToAdminChange}
 								hasAirtableRecord={!!currentSubmission.airtableRecId}

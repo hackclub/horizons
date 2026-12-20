@@ -1,4 +1,11 @@
-import { Controller, Get, Post, Query, Req, ParseIntPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Query,
+  Req,
+  ParseIntPipe,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiQuery } from '@nestjs/swagger';
 import { Request } from 'express';
 import { StreakService } from './streak.service';

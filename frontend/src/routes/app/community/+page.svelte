@@ -1,13 +1,13 @@
 <script lang="ts">
-	import InputPrompt from "$lib/components/InputPrompt.svelte";
+	import InputPrompt from "#lib/components/InputPrompt.svelte";
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
-	import { EXIT_DURATION } from "$lib";
+	import { EXIT_DURATION } from "#lib";
 	import { onMount } from "svelte";
-	import { createListNav } from "$lib/nav/wasd.svelte";
-	import { api } from "$lib/api";
-	import { pollWhileVisible } from "$lib/perf";
-	import { parseInlineMarkdown } from "$lib/markdown";
+	import { createListNav } from "#lib/nav/wasd.svelte.ts";
+	import { api } from "#lib/api/index.ts";
+	import { pollWhileVisible } from "#lib/perf.ts";
+	import { parseInlineMarkdown } from "#lib/markdown.ts";
 
 	let entered = $state(false);
 	let navigating = $state(false);

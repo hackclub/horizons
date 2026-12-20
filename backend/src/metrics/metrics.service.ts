@@ -244,7 +244,10 @@ export class MetricsService {
    * Pass `eventSlug` to restrict to users who have pinned that event (their
    * chosen cohort). Omit to count across all users.
    */
-  async computeUserHoursDistribution(opts?: { asOf?: Date; eventSlug?: string }) {
+  async computeUserHoursDistribution(opts?: {
+    asOf?: Date;
+    eventSlug?: string;
+  }) {
     const ceiling = opts?.asOf ?? new Date(8640000000000000);
     const eventSlug = opts?.eventSlug;
     const order = [
@@ -278,7 +281,12 @@ export class MetricsService {
         `
       : Prisma.empty;
 
-    const [trackedRows, submittedRows, submittedExcludingRejectedRows, approvedRows] = await Promise.all([
+    const [
+      trackedRows,
+      submittedRows,
+      submittedExcludingRejectedRows,
+      approvedRows,
+    ] = await Promise.all([
       // Tracked mode: every user, bucketed by SUM(nowHackatimeHours) across their projects
       this.prisma.$queryRaw<Array<{ bucket: string; count: bigint }>>`
         SELECT bucket, COUNT(*)::bigint AS count FROM (
@@ -460,12 +468,13 @@ export class MetricsService {
       select: { reviewedAt: true, createdAt: true },
     });
 
-    const toHours = (ms: number) => Math.round((ms / (1000 * 60 * 60)) * 10) / 10;
+    const toHours = (ms: number) =>
+      Math.round((ms / (1000 * 60 * 60)) * 10) / 10;
 
     let medianReviewTimeThisWeek: number | null = null;
     if (weekSubmissions.length > 0) {
       const durations = weekSubmissions
-        .map((s) => s.reviewedAt!.getTime() - s.createdAt.getTime())
+        .map((s) => s.reviewedAt.getTime() - s.createdAt.getTime())
         .sort((a, b) => a - b);
       const mid = Math.floor(durations.length / 2);
       const medianMs =
@@ -496,7 +505,10 @@ export class MetricsService {
     let medianFraudCheckTimeThisWeek: number | null = null;
     const fraudDurations = fraudCheckedProjects
       .filter((p) => p.joeFraudReviewedAt && p.submissions.length > 0)
-      .map((p) => p.joeFraudReviewedAt!.getTime() - p.submissions[0].createdAt.getTime())
+      .map(
+        (p) =>
+          p.joeFraudReviewedAt.getTime() - p.submissions[0].createdAt.getTime(),
+      )
       .filter((d) => d >= 0)
       .sort((a, b) => a - b);
     if (fraudDurations.length > 0) {
@@ -518,7 +530,10 @@ export class MetricsService {
     });
     const lastProjectReviewTime =
       lastReviewed && lastReviewed.reviewedAt
-        ? toHours(lastReviewed.reviewedAt.getTime() - lastReviewed.createdAt.getTime())
+        ? toHours(
+            lastReviewed.reviewedAt.getTime() -
+              lastReviewed.createdAt.getTime(),
+          )
         : null;
 
     const lastFraudChecked = await this.prisma.project.findFirst({
@@ -539,8 +554,13 @@ export class MetricsService {
       },
     });
     const lastProjectFraudCheckTime =
-      lastFraudChecked && lastFraudChecked.joeFraudReviewedAt && lastFraudChecked.submissions.length > 0
-        ? toHours(lastFraudChecked.joeFraudReviewedAt.getTime() - lastFraudChecked.submissions[0].createdAt.getTime())
+      lastFraudChecked &&
+      lastFraudChecked.joeFraudReviewedAt &&
+      lastFraudChecked.submissions.length > 0
+        ? toHours(
+            lastFraudChecked.joeFraudReviewedAt.getTime() -
+              lastFraudChecked.submissions[0].createdAt.getTime(),
+          )
         : null;
 
     return {
@@ -626,7 +646,10 @@ export class MetricsService {
         where: {
           ...projectCreated,
           submissions: {
-            some: { ...subCreated, approvalStatus: { in: ['approved', 'rejected'] } },
+            some: {
+              ...subCreated,
+              approvalStatus: { in: ['approved', 'rejected'] },
+            },
           },
         },
       }),
@@ -650,7 +673,10 @@ export class MetricsService {
         where: {
           ...projectCreated,
           submissions: {
-            some: { ...subWeekReviewed, approvalStatus: { in: ['approved', 'rejected'] } },
+            some: {
+              ...subWeekReviewed,
+              approvalStatus: { in: ['approved', 'rejected'] },
+            },
           },
         },
       }),
@@ -784,9 +810,16 @@ export class MetricsService {
   /** 30-day historical time series, derived from the daily HistoricalMetric snapshots. */
   async computeHistorical(thirtyDaysAgo: Date) {
     const timeSeriesMetrics = [
-      'dau', 'new_signups', 'submissions_created', 'reviews_completed',
-      'median_review_time_hours', 'median_fraud_check_time_hours', 'daily_hours_logged',
-      'total_users', 'total_projects', 'review_projects',
+      'dau',
+      'new_signups',
+      'submissions_created',
+      'reviews_completed',
+      'median_review_time_hours',
+      'median_fraud_check_time_hours',
+      'daily_hours_logged',
+      'total_users',
+      'total_projects',
+      'review_projects',
     ];
 
     const rows = await this.prisma.historicalMetric.findMany({
@@ -823,7 +856,8 @@ export class MetricsService {
     };
 
     for (const row of rows) {
-      const val = typeof row.value === 'number' ? row.value : Number(row.value) || 0;
+      const val =
+        typeof row.value === 'number' ? row.value : Number(row.value) || 0;
       const dateStr = row.date.toISOString().split('T')[0];
 
       const directKey = metricKeyMap[row.metric];
@@ -838,17 +872,24 @@ export class MetricsService {
       }
 
       if (row.metric === 'review_projects') {
-        const obj = typeof row.value === 'object' && row.value !== null ? row.value as Record<string, any> : {};
+        const obj =
+          typeof row.value === 'object' && row.value !== null
+            ? (row.value as Record<string, any>)
+            : {};
         const shipped = Number(obj.shipped) || 0;
         // Prefer the unified `fraudChecked` field (projects with joeFraudPassed=true).
         // Fall back to the legacy `passingFraudInQueue` shape for snapshot rows
         // taken before the unification — note semantics differ slightly so the
         // chart will show a step at the cutover until those rows are re-snapshotted.
-        const fraudChecked = obj.fraudChecked != null
-          ? Number(obj.fraudChecked) || 0
-          : Number(obj.passingFraudInQueue) || 0;
+        const fraudChecked =
+          obj.fraudChecked != null
+            ? Number(obj.fraudChecked) || 0
+            : Number(obj.passingFraudInQueue) || 0;
         result.projectsShipped.push({ date: dateStr, value: shipped });
-        result.projectsFraudChecked.push({ date: dateStr, value: fraudChecked });
+        result.projectsFraudChecked.push({
+          date: dateStr,
+          value: fraudChecked,
+        });
         continue;
       }
 
@@ -867,10 +908,12 @@ export class MetricsService {
       monday.setUTCDate(date.getUTCDate() - ((day + 6) % 7));
       const weekKey = monday.toISOString().split('T')[0];
       if (!weekBuckets.has(weekKey)) weekBuckets.set(weekKey, []);
-      weekBuckets.get(weekKey)!.push(d.value);
+      weekBuckets.get(weekKey).push(d.value);
     }
     for (const [weekStart, values] of weekBuckets) {
-      const avg = Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 100) / 100;
+      const avg =
+        Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 100) /
+        100;
       result.medianReviewTimeHours.push({ date: weekStart, value: avg });
     }
     result.medianReviewTimeHours.sort((a, b) => a.date.localeCompare(b.date));
@@ -885,13 +928,17 @@ export class MetricsService {
       monday.setUTCDate(date.getUTCDate() - ((day + 6) % 7));
       const weekKey = monday.toISOString().split('T')[0];
       if (!fraudWeekBuckets.has(weekKey)) fraudWeekBuckets.set(weekKey, []);
-      fraudWeekBuckets.get(weekKey)!.push(d.value);
+      fraudWeekBuckets.get(weekKey).push(d.value);
     }
     for (const [weekStart, values] of fraudWeekBuckets) {
-      const avg = Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 100) / 100;
+      const avg =
+        Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 100) /
+        100;
       result.medianFraudCheckTimeHours.push({ date: weekStart, value: avg });
     }
-    result.medianFraudCheckTimeHours.sort((a, b) => a.date.localeCompare(b.date));
+    result.medianFraudCheckTimeHours.sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
 
     let submissionSum = 0;
     for (const d of rawDaily.submissions_created) {
@@ -937,7 +984,10 @@ export class MetricsService {
       let cIdx = 0;
       let cValue = 0;
       for (const { date } of result.projectsShipped) {
-        while (cIdx < cumulativeByDay.length && cumulativeByDay[cIdx].day <= date) {
+        while (
+          cIdx < cumulativeByDay.length &&
+          cumulativeByDay[cIdx].day <= date
+        ) {
           cValue = cumulativeByDay[cIdx].value;
           cIdx++;
         }

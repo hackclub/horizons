@@ -254,7 +254,7 @@ export class AdminProjectResponse {
 
   @ApiProperty({
     description:
-      'Permanent reject flag. User-facing reason is the latest submission\'s `hoursJustification`; audit (who/when) is in SubmissionAuditLog.',
+      "Permanent reject flag. User-facing reason is the latest submission's `hoursJustification`; audit (who/when) is in SubmissionAuditLog.",
   })
   permReject: boolean;
 
@@ -869,10 +869,17 @@ export class ProjectManifestSummaryEntry {
   @ApiProperty()
   projectId: number;
 
-  @ApiProperty({ description: 'Sum of hoursShipped across non-Horizons YSWS submissions registered for this project codeUrl on Manifest.' })
+  @ApiProperty({
+    description:
+      'Sum of hoursShipped across non-Horizons YSWS submissions registered for this project codeUrl on Manifest.',
+  })
   priorYswsHoursShipped: number;
 
-  @ApiProperty({ type: [String], description: 'Names of the non-Horizons YSWS programs this codeUrl has been submitted to.' })
+  @ApiProperty({
+    type: [String],
+    description:
+      'Names of the non-Horizons YSWS programs this codeUrl has been submitted to.',
+  })
   priorYswsNames: string[];
 }
 
@@ -880,7 +887,10 @@ export class ProjectManifestSummaryResponse {
   @ApiProperty({ type: [ProjectManifestSummaryEntry] })
   entries: ProjectManifestSummaryEntry[];
 
-  @ApiProperty({ description: 'True when Manifest is configured and reachable. False means the entries array is empty because the lookup was skipped.' })
+  @ApiProperty({
+    description:
+      'True when Manifest is configured and reachable. False means the entries array is empty because the lookup was skipped.',
+  })
   enabled: boolean;
 }
 
@@ -908,10 +918,14 @@ export class PriorityUserResponse {
 }
 
 export class PriorityQueueEntryResponse {
-  @ApiProperty({ description: 'Horizons project id this priority entry maps to' })
+  @ApiProperty({
+    description: 'Horizons project id this priority entry maps to',
+  })
   projectId: number;
 
-  @ApiProperty({ description: 'Reason the submitter gave for requesting priority review' })
+  @ApiProperty({
+    description: 'Reason the submitter gave for requesting priority review',
+  })
   reason: string;
 
   @ApiProperty({
@@ -2294,7 +2308,8 @@ export class FraudGalleryItemResponse {
   @ApiProperty({
     type: Boolean,
     nullable: true,
-    description: 'null = not yet fraud-reviewed; true = passed; false = flagged.',
+    description:
+      'null = not yet fraud-reviewed; true = passed; false = flagged.',
   })
   joeFraudPassed: boolean | null;
 
@@ -2332,7 +2347,7 @@ export class FraudGalleryItemResponse {
 
   @ApiProperty({
     description:
-      "True when the project owner holds an EventTicket transaction for their pinned event.",
+      'True when the project owner holds an EventTicket transaction for their pinned event.',
   })
   boughtTicket: boolean;
 
@@ -2358,7 +2373,9 @@ export class PermRejectActionResponse {
   })
   emailSent: boolean;
 
-  @ApiProperty({ description: 'True if a Slack DM was successfully dispatched.' })
+  @ApiProperty({
+    description: 'True if a Slack DM was successfully dispatched.',
+  })
   slackSent: boolean;
 }
 

@@ -1,6 +1,6 @@
 import { writable, get } from 'svelte/store';
-import { browser } from '$app/environment';
-import { api } from '$lib/api';
+import { browser } from '$app/env';
+import { api } from '#lib/api/index.ts';
 
 // The /me endpoint has no response DTO in the OpenAPI schema, so pages have
 // historically cast its payload. Keep the shape here minimal (the fields the
@@ -34,21 +34,21 @@ export function ensureUser(options: { force?: boolean } = {}): Promise<CurrentUs
 	inflight = api
 		.GET('/api/user/auth/me')
 		.then(({ data, error }) => {
-			if (error || !data) {
-				currentUser.set(null);
-				return null;
-			}
-			const user = data as unknown as CurrentUser;
-			currentUser.set(user);
-			return user;
-		})
-		.catch(() => {
+		if (error || !data) {
 			currentUser.set(null);
 			return null;
+		}
+		const user = data as unknown as CurrentUser;
+		currentUser.set(user);
+		return user;
+		})
+		.catch(() => {
+		currentUser.set(null);
+		return null;
 		})
 		.finally(() => {
-			inflight = null;
-		});
+		inflight = null;
+	});
 	return inflight;
 }
 

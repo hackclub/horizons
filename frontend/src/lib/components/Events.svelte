@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { pollWhileVisible } from '$lib/perf';
-	import { parseInlineMarkdown } from '$lib/markdown';
+	import { pollWhileVisible } from '#lib/perf.ts';
+	import { parseInlineMarkdown } from '#lib/markdown.ts';
 
 	interface Props {
 		markdown?: string;

@@ -43,7 +43,10 @@ export class AirtableSyncService implements OnModuleInit {
       this.logger.error('Startup Airtable transaction sync threw:', err),
     );
     this.runJustificationReverseSync('startup').catch((err) =>
-      this.logger.error('Startup Airtable justification reverse-sync threw:', err),
+      this.logger.error(
+        'Startup Airtable justification reverse-sync threw:',
+        err,
+      ),
     );
   }
 

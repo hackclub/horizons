@@ -215,9 +215,7 @@ describe('bucketSpansByLocalDay', () => {
 
   it('ignores degenerate spans', () => {
     const t = utcSec(2026, 5, 10, 12);
-    expect(
-      bucketSpansByLocalDay([{ start: t, end: t }], 'UTC').size,
-    ).toBe(0);
+    expect(bucketSpansByLocalDay([{ start: t, end: t }], 'UTC').size).toBe(0);
   });
 
   it('handles a span starting exactly at local midnight', () => {

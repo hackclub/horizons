@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { components } from '$lib/api';
+	import type { components } from '#lib/api/index.ts';
 	type GitHubRepo = components['schemas']['GitHubRepoResponse'];
 	import { timeAgo } from '../utils';
 	import CommitList from './CommitList.svelte';

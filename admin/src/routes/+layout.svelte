@@ -1,7 +1,7 @@
 <script lang="ts">
 	import './layout.css';
-	import '$lib/themeStore';
-	import Toaster from '$lib/components/Toaster.svelte';
+	import '#lib/themeStore.ts';
+	import Toaster from '#lib/components/Toaster.svelte';
 
 	let { children } = $props();
 </script>

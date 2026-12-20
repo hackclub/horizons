@@ -7,8 +7,8 @@
 // invalidate*() helper (or pass { fresh: true }) so reviewers never act on a
 // queue that omits their own last action.
 
-import { api } from '$lib/api';
-import { cachedGet, invalidate } from '$lib/swr';
+import { api } from '#lib/api/index.ts';
+import { cachedGet, invalidate } from '#lib/swr.ts';
 
 const QUEUE_KEY = 'reviewer:queue';
 const PAST_REVIEWS_KEY = 'reviewer:past-reviews';

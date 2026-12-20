@@ -1,18 +1,18 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { api } from '$lib/api';
-	import CircleIn from '$lib/components/anim/CircleIn.svelte';
-	import yaml from 'js-yaml';
-	import type { EventConfig } from '$lib/events/types';
-	import eventsRaw from '$lib/events/events.yaml?raw';
-	import beanSiblings from '$lib/assets/onboarding/bean-siblings.png';
-	import beanSiblingsSide from '$lib/assets/onboarding/bean-siblings-side.png';
-	import { FormField, FormTextarea, FileUpload, FormError } from '$lib/components/form';
-	import HackatimeLinkButton from '$lib/components/HackatimeLinkButton.svelte';
-	import { invalidateAllProjectCaches } from '$lib/store/projectDetailCache';
-	import { fetchProjects } from '$lib/store/projectCache';
-	import { parseInlineMarkdown } from '$lib/markdown';
+	import { api } from '#lib/api/index.ts';
+	import CircleIn from '#lib/components/anim/CircleIn.svelte';
+	import * as yaml from 'js-yaml';
+	import type { EventConfig } from '#lib/events/types.ts';
+	import eventsRaw from '#lib/events/events.yaml?raw';
+	import beanSiblings from '#lib/assets/onboarding/bean-siblings.png';
+	import beanSiblingsSide from '#lib/assets/onboarding/bean-siblings-side.png';
+	import { FormField, FormTextarea, FileUpload, FormError } from '#lib/components/form/index.ts';
+	import HackatimeLinkButton from '#lib/components/HackatimeLinkButton.svelte';
+	import { invalidateAllProjectCaches } from '#lib/store/projectDetailCache.ts';
+	import { fetchProjects } from '#lib/store/projectCache.ts';
+	import { parseInlineMarkdown } from '#lib/markdown.ts';
 
 	interface ApiEvent {
 		slug: string;
@@ -37,11 +37,11 @@
 
 	onMount(async () => {
 		const [eventsRes, projects] = await Promise.all([
-			api.GET('/api/events' as any),
+			api.GET('/api/events'),
 			fetchProjects().catch(() => [])
 		]);
 		if (eventsRes.data && Array.isArray(eventsRes.data)) {
-			apiEvents = eventsRes.data;
+			apiEvents = eventsRes.data as ApiEvent[];
 		}
 		hasProjects = Array.isArray(projects) && projects.length > 0;
 	});
@@ -49,7 +49,19 @@
 	let step = $state(0);
 	let selectedEvent = $state<string | null>(null);
 
-	const baseSteps = [
+	interface Step {
+		speaker: string;
+		text: string;
+		image: string;
+		imageStyle: 'bottom' | 'side' | 'card';
+		showEvents: boolean;
+		eventsOpacity?: number;
+		showProjectForm: boolean;
+		showExperiencePrompt: boolean;
+		showHackatimeSetup: boolean;
+	}
+
+	const baseSteps: Step[] = [
 		{
 			speaker: 'THE FERRETLINGS',
 			text: "Hiiii! *ferret noises* We are the ferretlings! We're here to introduce you to Hack Club's Horizons!",
@@ -84,7 +96,7 @@
 		}
 	];
 
-	const noProjectSteps = [
+	const noProjectSteps: Step[] = [
 		{
 			speaker: 'JELLY',
 			text: 'Have you built a project before?',

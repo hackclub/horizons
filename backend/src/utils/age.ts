@@ -17,5 +17,7 @@ export function isAgedOut(
   birthday: Date | string | null,
   ageOverride?: boolean | null,
 ): boolean {
-  return !!birthday && !ageOverride && calculateAge(birthday) >= AGE_OUT_THRESHOLD;
+  return (
+    !!birthday && !ageOverride && calculateAge(birthday) >= AGE_OUT_THRESHOLD
+  );
 }

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import enterSvg from '$lib/assets/prompts/enter.svg';
-	import clickSvg from '$lib/assets/prompts/click.svg';
-	import { parseNavKey } from '$lib/nav/wasd.svelte';
-	import { api } from '$lib/api';
-	import { pollWhileVisible } from '$lib/perf';
-	import type { components } from '$lib/api';
+	import enterSvg from '#lib/assets/prompts/enter.svg';
+	import clickSvg from '#lib/assets/prompts/click.svg';
+	import { parseNavKey } from '#lib/nav/wasd.svelte.ts';
+	import { api } from '#lib/api/index.ts';
+	import { pollWhileVisible } from '#lib/perf.ts';
+	import type { components } from '#lib/api/index.ts';
 
 	interface Props {
 		element?: HTMLElement | null;

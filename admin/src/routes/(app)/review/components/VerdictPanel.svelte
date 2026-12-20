@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { api, type components } from '$lib/api';
-	import { toast } from '$lib/toastStore';
+	import { api, type components } from '#lib/api/index.ts';
+	import { toast } from '#lib/toastStore.ts';
 	import { timeAgo, formatDate } from '../utils';
 	import JustificationBuilder from './JustificationBuilder.svelte';
 

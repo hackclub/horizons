@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { base } from '$app/paths';
-	import { afterVerdict, type AfterVerdict } from '$lib/reviewSettingsStore';
+	import { resolve } from '$app/paths';
+	import { afterVerdict, type AfterVerdict } from '#lib/reviewSettingsStore.ts';
 
 	const OPTIONS: { value: AfterVerdict; label: string; description: string }[] = [
 		{
@@ -25,7 +25,7 @@
 <div class="font-[Inter,sans-serif] bg-rv-bg text-rv-text h-screen flex flex-col overflow-hidden">
 	<div class="flex items-center gap-3 px-6 py-4 bg-rv-surface border-b border-rv-border shrink-0">
 		<a
-			href="{base}/review"
+			href="{resolve('')}/review"
 			class="text-rv-dim hover:text-rv-text text-[13px] no-underline"
 		>
 			← Back to review

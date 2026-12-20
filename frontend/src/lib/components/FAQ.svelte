@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { parseInlineMarkdown } from '$lib/markdown';
+	import { parseInlineMarkdown } from '#lib/markdown.ts';
 
 	export let markdown: string = '';
 

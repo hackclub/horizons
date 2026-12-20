@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { api } from '$lib/api';
-	import { FormCard, FormError, FormSubmitButton, HackatimeSelect } from '$lib/components/form';
-	import { editDataStore, fetchEditData, invalidateProjectCaches } from '$lib/store/projectDetailCache';
-	import { invalidateCache } from '$lib/store/projectCache';
-	import BackButton from '$lib/components/BackButton.svelte';
+	import { api } from '#lib/api/index.ts';
+	import { FormCard, FormError, FormSubmitButton, HackatimeSelect } from '#lib/components/form/index.ts';
+	import { editDataStore, fetchEditData, invalidateProjectCaches } from '#lib/store/projectDetailCache.ts';
+	import { invalidateCache } from '#lib/store/projectCache.ts';
+	import BackButton from '#lib/components/BackButton.svelte';
 
 	const projectId = $derived(page.params.id!);
 

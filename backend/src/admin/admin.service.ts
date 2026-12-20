@@ -27,6 +27,25 @@ export type AdminUserSort =
 
 type WhitelistField = 'submissionWhitelist' | 'shopWhitelist';
 
+type HackatimeProjectEntry =
+  | string
+  | { name?: string; projectName?: string; total_duration?: number };
+
+interface HackatimeStatsResponse {
+  data?: {
+    projects?: { name?: string; total_seconds?: number }[];
+  };
+}
+
+interface PriorityQueueResponse {
+  approved?: {
+    project_id?: number;
+    reason?: string;
+    decided_by?: string;
+    decided_at?: number;
+  }[];
+}
+
 type ManifestSummary = {
   entries: {
     projectId: number;
@@ -156,7 +175,12 @@ export class AdminService {
 
     const data: Prisma.SubmissionUpdateInput = {};
     const changes: Record<string, unknown> = {};
-    const stringFields = ['description', 'playableUrl', 'repoUrl', 'screenshotUrl'] as const;
+    const stringFields = [
+      'description',
+      'playableUrl',
+      'repoUrl',
+      'screenshotUrl',
+    ] as const;
     for (const field of stringFields) {
       const next = dto[field];
       if (next !== undefined && next !== existing[field]) {
@@ -185,7 +209,7 @@ export class AdminService {
           submissionId,
           adminId: adminUserId ?? null,
           action: AUDIT_ACTIONS.update,
-          changes: changes as any,
+          changes: changes as Prisma.InputJsonObject,
         },
       });
     }
@@ -229,7 +253,7 @@ export class AdminService {
     };
   }
 
-  async unlockProject(projectId: number, adminUserId: number) {
+  async unlockProject(projectId: number, _adminUserId: number) {
     const project = await this.prisma.project.findUnique({
       where: { projectId },
     });
@@ -323,7 +347,7 @@ export class AdminService {
     const airtableByProject = new Map<number, string[]>();
     for (const rec of airtableRecs) {
       const list = airtableByProject.get(rec.projectId) ?? [];
-      list.push(rec.airtableRecId!);
+      list.push(rec.airtableRecId);
       airtableByProject.set(rec.projectId, list);
     }
 
@@ -357,7 +381,9 @@ export class AdminService {
   } | null = null;
   private manifestSummaryInFlight: Promise<ManifestSummary> | null = null;
 
-  async getProjectsManifestSummary(forceRefresh = false): Promise<ManifestSummary> {
+  async getProjectsManifestSummary(
+    forceRefresh = false,
+  ): Promise<ManifestSummary> {
     if (
       !forceRefresh &&
       this.manifestSummaryCache &&
@@ -365,7 +391,7 @@ export class AdminService {
     ) {
       return this.manifestSummaryCache.data;
     }
-    if (!forceRefresh && this.manifestSummaryInFlight) {
+    if (!forceRefresh && this.manifestSummaryInFlight !== null) {
       return this.manifestSummaryInFlight;
     }
 
@@ -420,9 +446,7 @@ export class AdminService {
         if (priorYswsHoursShipped <= 0) continue;
         const priorYswsNames = Array.from(
           new Set(
-            nonHorizons
-              .map((s) => s.yswsName)
-              .filter((n): n is string => !!n),
+            nonHorizons.map((s) => s.yswsName).filter((n): n is string => !!n),
           ),
         );
         entries.push({ projectId, priorYswsHoursShipped, priorYswsNames });
@@ -502,8 +526,9 @@ export class AdminService {
     ] as const;
     for (const key of keys) {
       if (dto[key] !== undefined) {
-        const value = dto[key] as any;
-        data[key] = typeof value === 'string' && value.trim() === '' ? null : value;
+        const value: unknown = dto[key];
+        data[key] =
+          typeof value === 'string' && value.trim() === '' ? null : value;
       }
     }
 
@@ -511,8 +536,12 @@ export class AdminService {
     // lives on the latest submission's hoursJustification (set during review or
     // by the secondary fraud-review flow). Enabling requires that reason to be
     // present so users aren't told "permanently rejected" with no explanation.
-    let permRejectAuditAction: 'perm_reject' | 'perm_reject_cleared' | null = null;
-    if (dto.permReject !== undefined && dto.permReject !== existing.permReject) {
+    let permRejectAuditAction: 'perm_reject' | 'perm_reject_cleared' | null =
+      null;
+    if (
+      dto.permReject !== undefined &&
+      dto.permReject !== existing.permReject
+    ) {
       if (dto.permReject === true) {
         const latest = existing.submissions[0];
         const latestReason = latest?.hoursJustification?.trim();
@@ -553,7 +582,7 @@ export class AdminService {
           submissionId: existing.submissions[0].submissionId,
           adminId: adminUserId ?? null,
           action: permRejectAuditAction,
-          changes: {} as any,
+          changes: {},
         },
       });
     }
@@ -571,7 +600,7 @@ export class AdminService {
       data.repoUrl &&
       data.repoUrl !== existing.repoUrl
     ) {
-      this.manifestService.createDraft(data.repoUrl).catch(() => {});
+      this.manifestService.createDraft(data.repoUrl as string).catch(() => {});
     }
 
     return this.getProject(projectId);
@@ -632,8 +661,7 @@ export class AdminService {
     const projects = names
       .map((name) => ({
         name,
-        totalHours:
-          Math.round(((filtered.get(name) ?? 0) / 3600) * 10) / 10,
+        totalHours: Math.round(((filtered.get(name) ?? 0) / 3600) * 10) / 10,
       }))
       .sort((a, b) => b.totalHours - a.totalHours);
 
@@ -762,8 +790,11 @@ export class AdminService {
    * forceRefresh (the admin home "Refresh" button) bypasses the cache.
    */
   private static readonly STATS_TTL_MS = 5 * 60 * 1000;
-  private statsCache: { data: any; expiresAt: number } | null = null;
-  private statsInFlight: Promise<any> | null = null;
+  private statsCache: {
+    data: Awaited<ReturnType<AdminService['computeStats']>>;
+    expiresAt: number;
+  } | null = null;
+  private statsInFlight: ReturnType<AdminService['computeStats']> | null = null;
 
   async getStats(forceRefresh = false) {
     if (
@@ -773,7 +804,7 @@ export class AdminService {
     ) {
       return this.statsCache.data;
     }
-    if (!forceRefresh && this.statsInFlight) {
+    if (!forceRefresh && this.statsInFlight !== null) {
       return this.statsInFlight;
     }
 
@@ -823,16 +854,27 @@ export class AdminService {
     // UTC and snapshots the prior day). Today is mid-stream and not in the
     // snapshot table, so this is genuinely yesterday's count.
     const dauData = historical.dau;
-    const dauYesterday = dauData.length > 0 ? dauData[dauData.length - 1].value : 0;
+    const dauYesterday =
+      dauData.length > 0 ? dauData[dauData.length - 1].value : 0;
     const last7Dau = dauData.slice(-7);
     const last30Dau = dauData;
-    const avg7 = last7Dau.length > 0 ? last7Dau.reduce((s, d) => s + d.value, 0) / last7Dau.length : 0;
-    const avg30 = last30Dau.length > 0 ? last30Dau.reduce((s, d) => s + d.value, 0) / last30Dau.length : 0;
+    const avg7 =
+      last7Dau.length > 0
+        ? last7Dau.reduce((s, d) => s + d.value, 0) / last7Dau.length
+        : 0;
+    const avg30 =
+      last30Dau.length > 0
+        ? last30Dau.reduce((s, d) => s + d.value, 0) / last30Dau.length
+        : 0;
     const prev7Dau = dauData.slice(-14, -7);
-    const avgPrev7 = prev7Dau.length > 0 ? prev7Dau.reduce((s, d) => s + d.value, 0) / prev7Dau.length : 0;
-    const dauGrowthPercent = avgPrev7 > 0
-      ? Math.round(((avg7 - avgPrev7) / avgPrev7) * 10000) / 100
-      : 0;
+    const avgPrev7 =
+      prev7Dau.length > 0
+        ? prev7Dau.reduce((s, d) => s + d.value, 0) / prev7Dau.length
+        : 0;
+    const dauGrowthPercent =
+      avgPrev7 > 0
+        ? Math.round(((avg7 - avgPrev7) / avgPrev7) * 10000) / 100
+        : 0;
 
     const dauPerEvent = await this.computeDauPerEvent();
 
@@ -896,7 +938,8 @@ export class AdminService {
     const slugToCount = new Map<string, number>();
     for (const row of rows) {
       const slug = row.metric.slice('dau_event.'.length);
-      const count = typeof row.value === 'number' ? row.value : Number(row.value) || 0;
+      const count =
+        typeof row.value === 'number' ? row.value : Number(row.value) || 0;
       if (count > 0) slugToCount.set(slug, count);
     }
 
@@ -904,7 +947,13 @@ export class AdminService {
 
     const events = await this.prisma.event.findMany({
       where: { slug: { in: [...slugToCount.keys()] } },
-      select: { eventId: true, title: true, slug: true, startDate: true, endDate: true },
+      select: {
+        eventId: true,
+        title: true,
+        slug: true,
+        startDate: true,
+        endDate: true,
+      },
     });
 
     return events
@@ -937,19 +986,33 @@ export class AdminService {
     ] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.user.count({ where: { hackatimeAccount: { not: null } } }),
-      this.prisma.user.count({ where: { projects: { some: { deletedAt: null } } } }),
       this.prisma.user.count({
-        where: { projects: { some: { deletedAt: null, nowHackatimeProjects: { isEmpty: false } } } },
+        where: { projects: { some: { deletedAt: null } } },
       }),
       this.prisma.user.count({
-        where: { projects: { some: { deletedAt: null, nowHackatimeHours: { gte: 10 } } } },
+        where: {
+          projects: {
+            some: { deletedAt: null, nowHackatimeProjects: { isEmpty: false } },
+          },
+        },
       }),
       this.prisma.user.count({
-        where: { projects: { some: { deletedAt: null, submissions: { some: {} } } } },
+        where: {
+          projects: {
+            some: { deletedAt: null, nowHackatimeHours: { gte: 10 } },
+          },
+        },
+      }),
+      this.prisma.user.count({
+        where: {
+          projects: { some: { deletedAt: null, submissions: { some: {} } } },
+        },
       }),
       this.countUsersWithSubmittedHoursGte(10),
       this.prisma.user.count({
-        where: { projects: { some: { deletedAt: null, approvedHours: { gte: 1 } } } },
+        where: {
+          projects: { some: { deletedAt: null, approvedHours: { gte: 1 } } },
+        },
       }),
       this.countUsersWithApprovedHoursGte(10),
       // "Can buy ticket" is scoped to each user's pinned event: their approved
@@ -1103,7 +1166,9 @@ export class AdminService {
     }));
   }
 
-  private async countUsersWithApprovedHoursGte(threshold: number): Promise<number> {
+  private async countUsersWithApprovedHoursGte(
+    threshold: number,
+  ): Promise<number> {
     const result = await this.prisma.$queryRaw<Array<{ count: bigint }>>`
       SELECT COUNT(*) as count FROM (
         SELECT u.user_id
@@ -1120,7 +1185,9 @@ export class AdminService {
   // SUM(now_hackatime_hours) restricted to projects whose latest submission
   // isn't rejected. Matches the `submittedExcludingRejected` distribution mode
   // so the funnel step and chart agree on the approved→rejected case.
-  private async countUsersWithSubmittedHoursGte(threshold: number): Promise<number> {
+  private async countUsersWithSubmittedHoursGte(
+    threshold: number,
+  ): Promise<number> {
     const result = await this.prisma.$queryRaw<Array<{ count: bigint }>>`
       SELECT COUNT(*) as count FROM (
         SELECT p.user_id
@@ -1164,13 +1231,13 @@ export class AdminService {
     ]);
 
     const olderUsers = totalUsers - newLast7Days;
-    const growthPercent = olderUsers > 0
-      ? Math.round((newLast7Days / olderUsers) * 10000) / 100
-      : 0;
+    const growthPercent =
+      olderUsers > 0
+        ? Math.round((newLast7Days / olderUsers) * 10000) / 100
+        : 0;
 
     return { totalUsers, newLast30Days, newLast7Days, growthPercent };
   }
-
 
   private async computeSignups() {
     const total = await this.prisma.user.count();
@@ -1501,28 +1568,29 @@ export class AdminService {
         _count: { _all: true },
         where: {
           utmSource: { not: null },
-          projects: { some: { deletedAt: null, nowHackatimeHours: { gte: 10 } } },
+          projects: {
+            some: { deletedAt: null, nowHackatimeHours: { gte: 10 } },
+          },
         },
       }),
     ]);
 
     const onboardedBySource = new Map(
-      onboardedGroups.map((g) => [g.utmSource!, g._count._all]),
+      onboardedGroups.map((g) => [g.utmSource, g._count._all]),
     );
     const shipped10hBySource = new Map(
-      shipped10hGroups.map((g) => [g.utmSource!, g._count._all]),
+      shipped10hGroups.map((g) => [g.utmSource, g._count._all]),
     );
 
     return {
       sources: groups.map((g) => ({
-        source: g.utmSource!,
+        source: g.utmSource,
         count: g._count._all,
-        onboardedCount: onboardedBySource.get(g.utmSource!) ?? 0,
-        shipped10HoursCount: shipped10hBySource.get(g.utmSource!) ?? 0,
+        onboardedCount: onboardedBySource.get(g.utmSource) ?? 0,
+        shipped10HoursCount: shipped10hBySource.get(g.utmSource) ?? 0,
       })),
     };
   }
-
 
   async getEventStats(slug: string) {
     const event = await this.prisma.event.findUnique({
@@ -1572,7 +1640,9 @@ export class AdminService {
     // breakdown (both Hackatime-activity-derived). Today's value would be a
     // partial mid-stream count and wouldn't reconcile.
     const dauRow = await this.prisma.historicalMetric.findUnique({
-      where: { date_metric: { date: yesterdayStart, metric: `dau_event.${slug}` } },
+      where: {
+        date_metric: { date: yesterdayStart, metric: `dau_event.${slug}` },
+      },
     });
     const dauYesterday = dauRow
       ? typeof dauRow.value === 'number'
@@ -1593,7 +1663,9 @@ export class AdminService {
     `;
 
     // Cumulative pinned count over time
-    let cumulative = event._count.pinnedBy - pinnedOverTime.reduce((s, d) => s + Number(d.count), 0);
+    let cumulative =
+      event._count.pinnedBy -
+      pinnedOverTime.reduce((s, d) => s + Number(d.count), 0);
     const pinnedTimeline = pinnedOverTime.map((d) => {
       cumulative += Number(d.count);
       return {
@@ -2327,10 +2399,16 @@ export class AdminService {
       throw new BadRequestException('Failed to fetch hackatime projects');
     }
 
-    const rawData = await response.json();
+    const rawData = (await response.json()) as
+      | HackatimeProjectEntry[]
+      | {
+          projects?: HackatimeProjectEntry[];
+          name?: string;
+          projectName?: string;
+        };
     const projectsMap = new Map<string, number>();
 
-    const addProject = (entry: any) => {
+    const addProject = (entry: HackatimeProjectEntry) => {
       if (typeof entry === 'string') {
         if (!projectsMap.has(entry)) {
           projectsMap.set(entry, 0);
@@ -2391,7 +2469,7 @@ export class AdminService {
       });
 
       if (response.ok) {
-        const responseData = await response.json();
+        const responseData = (await response.json()) as HackatimeStatsResponse;
         const projects = responseData?.data?.projects;
 
         if (projects && Array.isArray(projects)) {
@@ -2678,7 +2756,10 @@ export class AdminService {
    * unset or the upstream call fails, so the projects page degrades gracefully.
    */
   async getPriorityQueue() {
-    if (this.priorityQueueCache && this.priorityQueueCache.expiresAt > Date.now()) {
+    if (
+      this.priorityQueueCache &&
+      this.priorityQueueCache.expiresAt > Date.now()
+    ) {
       return this.priorityQueueCache.data;
     }
 
@@ -2705,12 +2786,12 @@ export class AdminService {
         return this.priorityQueueCache?.data ?? [];
       }
 
-      const body = await response.json();
+      const body = (await response.json()) as PriorityQueueResponse;
       const approved = Array.isArray(body?.approved) ? body.approved : [];
       const data = approved
         .filter((entry) => typeof entry?.project_id === 'number')
         .map((entry) => ({
-          projectId: entry.project_id as number,
+          projectId: entry.project_id,
           reason: typeof entry?.reason === 'string' ? entry.reason : '',
           decidedBy:
             typeof entry?.decided_by === 'string' ? entry.decided_by : null,
@@ -2739,7 +2820,9 @@ export class AdminService {
     return this.prisma.user.findMany({
       where: {
         NOT: {
-          roles: { hasSome: ['admin', 'reviewer', 'event_viewer', 'superadmin'] },
+          roles: {
+            hasSome: ['admin', 'reviewer', 'event_viewer', 'superadmin'],
+          },
         },
         OR: [
           { email: { contains: searchTerm, mode: 'insensitive' } },
@@ -3051,7 +3134,7 @@ export class AdminService {
 
       if (!response.ok) return new Set();
 
-      const data = await response.json();
+      const data = (await response.json()) as HackatimeStatsResponse;
       const names = new Set<string>();
 
       const projects = data?.data?.projects;
@@ -3139,7 +3222,6 @@ export class AdminService {
           },
         });
 
-        let userCreated = false;
         if (!user) {
           user = await this.prisma.user.create({
             data: {
@@ -3160,7 +3242,6 @@ export class AdminService {
               },
             },
           });
-          userCreated = true;
           results.usersCreated++;
         } else if (hackatimeStartDate) {
           await this.prisma.user.update({
@@ -3213,9 +3294,7 @@ export class AdminService {
             existing.nowHackatimeProjects?.length
           ) {
             const existingSet = new Set(existing.nowHackatimeProjects);
-            const overlap = hackatimeProjects.filter((n) =>
-              existingSet.has(n),
-            );
+            const overlap = hackatimeProjects.filter((n) => existingSet.has(n));
             if (overlap.length > 0) {
               hasOverlap = true;
               overlapReason = `Matching hackatime project(s): ${overlap.join(', ')}`;
@@ -3240,9 +3319,7 @@ export class AdminService {
           projectTitle = hackatimeProjects[0];
         } else if (codeUrl) {
           // Extract repo name from GitHub URL
-          const match = codeUrl.match(
-            /github\.com\/[^/]+\/([^/?#]+)/,
-          );
+          const match = codeUrl.match(/github\.com\/[^/]+\/([^/?#]+)/);
           projectTitle = match ? match[1] : 'Imported Project';
         } else {
           projectTitle = 'Imported Project';
@@ -3255,9 +3332,7 @@ export class AdminService {
             userId: user.userId,
             projectTitle,
             projectType: 'web_playable',
-            description: description
-              ? description.substring(0, 500)
-              : null,
+            description: description ? description.substring(0, 500) : null,
             repoUrl: codeUrl || null,
             nowHackatimeProjects: hackatimeProjects,
           },
@@ -3268,8 +3343,7 @@ export class AdminService {
         results.errors.push({
           row: rowNum,
           email,
-          message:
-            error instanceof Error ? error.message : 'Unknown error',
+          message: error instanceof Error ? error.message : 'Unknown error',
         });
       }
     }
@@ -3425,16 +3499,15 @@ export class AdminService {
       firstName: user.firstName,
       lastName: user.lastName,
       slackId: user.slackUserId ?? '',
-      displayName: (user.slackUserId && displayNames.get(user.slackUserId)) || '',
+      displayName:
+        (user.slackUserId && displayNames.get(user.slackUserId)) || '',
       signedUpAt: user.createdAt.toISOString(),
       hackatimeLinkedAt: hackatimeLinkMap.get(user.userId)?.toISOString() ?? '',
       hackatimeProjectLink: user.projects.filter(
         (p) => !p.nowHackatimeProjects?.length,
       ).length,
-      firstProjectAt:
-        user.projects[0]?.createdAt?.toISOString() ?? '',
-      firstSubmissionAt:
-        submissionMap.get(user.userId)?.toISOString() ?? '',
+      firstProjectAt: user.projects[0]?.createdAt?.toISOString() ?? '',
+      firstSubmissionAt: submissionMap.get(user.userId)?.toISOString() ?? '',
       approvedHours: approvedHoursMap.get(user.userId) ?? 0,
       hoursInReview: hoursInReviewMap.get(user.userId) ?? 0,
       unsubmittedHours: unsubmittedHoursMap.get(user.userId) ?? 0,
@@ -3509,9 +3582,14 @@ export class AdminService {
     //   submittedHours     — now_hackatime_hours for projects with ≥1 submission of
     //                        any status (assumes the user will keep iterating until
     //                        approval). Overlaps with approved/in-review by design.
-    const [approvedHoursRows, hoursInReviewRows, unsubmittedHoursRows, submittedHoursRows, trackedHoursRows] =
-      await Promise.all([
-        this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
+    const [
+      approvedHoursRows,
+      hoursInReviewRows,
+      unsubmittedHoursRows,
+      submittedHoursRows,
+      trackedHoursRows,
+    ] = await Promise.all([
+      this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
           SELECT p.user_id, COALESCE(SUM(s.approved_hours), 0) AS hours
           FROM submissions s
           JOIN projects p ON p.project_id = s.project_id
@@ -3526,7 +3604,7 @@ export class AdminService {
             )
           GROUP BY p.user_id
         `,
-        this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
+      this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
           SELECT p.user_id, COALESCE(SUM(p.now_hackatime_hours), 0) AS hours
           FROM projects p
           WHERE p.user_id = ANY(${userIds}::int[])
@@ -3543,7 +3621,7 @@ export class AdminService {
             )
           GROUP BY p.user_id
         `,
-        this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
+      this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
           SELECT p.user_id, COALESCE(SUM(p.now_hackatime_hours), 0) AS hours
           FROM projects p
           WHERE p.user_id = ANY(${userIds}::int[])
@@ -3553,7 +3631,7 @@ export class AdminService {
             )
           GROUP BY p.user_id
         `,
-        this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
+      this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
           SELECT p.user_id, COALESCE(SUM(p.now_hackatime_hours), 0) AS hours
           FROM projects p
           WHERE p.user_id = ANY(${userIds}::int[])
@@ -3563,20 +3641,30 @@ export class AdminService {
             )
           GROUP BY p.user_id
         `,
-        this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
+      this.prisma.$queryRaw<{ user_id: number; hours: number }[]>`
           SELECT user_id, COALESCE(SUM(now_hackatime_hours), 0) AS hours
           FROM projects
           WHERE user_id = ANY(${userIds}::int[])
             AND deleted_at IS NULL
           GROUP BY user_id
         `,
-      ]);
+    ]);
 
-    const approvedHoursMap = new Map(approvedHoursRows.map((r) => [r.user_id, Number(r.hours)]));
-    const hoursInReviewMap = new Map(hoursInReviewRows.map((r) => [r.user_id, Number(r.hours)]));
-    const unsubmittedHoursMap = new Map(unsubmittedHoursRows.map((r) => [r.user_id, Number(r.hours)]));
-    const submittedHoursMap = new Map(submittedHoursRows.map((r) => [r.user_id, Number(r.hours)]));
-    const trackedHoursMap = new Map(trackedHoursRows.map((r) => [r.user_id, Number(r.hours)]));
+    const approvedHoursMap = new Map(
+      approvedHoursRows.map((r) => [r.user_id, Number(r.hours)]),
+    );
+    const hoursInReviewMap = new Map(
+      hoursInReviewRows.map((r) => [r.user_id, Number(r.hours)]),
+    );
+    const unsubmittedHoursMap = new Map(
+      unsubmittedHoursRows.map((r) => [r.user_id, Number(r.hours)]),
+    );
+    const submittedHoursMap = new Map(
+      submittedHoursRows.map((r) => [r.user_id, Number(r.hours)]),
+    );
+    const trackedHoursMap = new Map(
+      trackedHoursRows.map((r) => [r.user_id, Number(r.hours)]),
+    );
 
     const slackIds = pins
       .map((p) => p.user.slackUserId)
@@ -3592,7 +3680,7 @@ export class AdminService {
       ).length;
       return {
         'Slack ID': user.slackUserId ?? '',
-        'Email': user.email,
+        Email: user.email,
         'Display Name': slackDisplay,
         'Signed up date': user.createdAt.toISOString(),
         'Approved hours': approvedHoursMap.get(user.userId) ?? 0,
@@ -3734,7 +3822,7 @@ export class AdminService {
 
     const resolvedWaits = shaped
       .filter((p) => p.joeFraudPassed !== null && p.fraudQueueWaitMs !== null)
-      .map((p) => p.fraudQueueWaitMs as number);
+      .map((p) => p.fraudQueueWaitMs);
     const avgResolvedFraudWaitMs = resolvedWaits.length
       ? resolvedWaits.reduce((s, n) => s + n, 0) / resolvedWaits.length
       : null;
@@ -3783,7 +3871,7 @@ export class AdminService {
     refunded?: boolean;
     limit?: number;
   }) {
-    const where: any = {};
+    const where: Prisma.TransactionWhereInput = {};
     if (filters.kind) where.kind = filters.kind;
     if (filters.userId) where.userId = filters.userId;
     if (filters.fulfilled !== undefined) where.isFulfilled = filters.fulfilled;
@@ -3863,7 +3951,8 @@ export class AdminService {
       summary.totalSpent += spent;
       if (row.kind === 'ShopItem') summary.shopCount = count;
       else if (row.kind === 'EventTicket') summary.ticketCount = count;
-      else if (row.kind === 'AdminAdjustment') summary.adminAdjustmentCount = count;
+      else if (row.kind === 'AdminAdjustment')
+        summary.adminAdjustmentCount = count;
     }
     summary.totalSpent = Math.round(summary.totalSpent * 10) / 10;
 
@@ -3955,10 +4044,9 @@ export class AdminService {
     refunded?: boolean;
     q?: string;
   }): Promise<string> {
-    const where: any = {};
+    const where: Prisma.TransactionWhereInput = {};
     if (filters.kind) where.kind = filters.kind;
-    if (filters.fulfilled !== undefined)
-      where.isFulfilled = filters.fulfilled;
+    if (filters.fulfilled !== undefined) where.isFulfilled = filters.fulfilled;
     if (filters.refunded !== undefined) {
       where.refundedAt = filters.refunded ? { not: null } : null;
     }
@@ -4014,7 +4102,9 @@ export class AdminService {
       },
     });
 
-    const escape = (value: unknown): string => {
+    const escape = (
+      value: string | number | boolean | null | undefined,
+    ): string => {
       const s =
         value === null || value === undefined
           ? ''
@@ -4228,7 +4318,9 @@ export class AdminService {
   } as const;
 
   private shapeFraudReviewProject(
-    p: any,
+    p: Prisma.ProjectGetPayload<{
+      select: typeof AdminService.FRAUD_REVIEW_PROJECT_SELECT;
+    }>,
   ): {
     projectId: number;
     projectTitle: string;
@@ -4354,10 +4446,9 @@ export class AdminService {
       orderBy: { createdAt: 'desc' },
     });
 
-    const ticketStatuses = await computeUserTicketStatuses(
-      this.prisma,
-      [...new Set(projects.map((p) => p.user.userId))],
-    );
+    const ticketStatuses = await computeUserTicketStatuses(this.prisma, [
+      ...new Set(projects.map((p) => p.user.userId)),
+    ]);
 
     return projects.map((p) => {
       const latest = p.submissions[0] ?? null;
@@ -4466,7 +4557,7 @@ export class AdminService {
           changes: {
             reason,
             ...(internalNote ? { internalNote } : {}),
-          } as any,
+          } as Prisma.InputJsonObject,
         },
       }),
     ]);
@@ -4627,7 +4718,7 @@ export class AdminService {
           submissionId: latestSubmission.submissionId,
           adminId: adminUserId,
           action: AUDIT_ACTIONS.fraudRequeued,
-          changes: { prior } as any,
+          changes: { prior },
         },
       }),
     );
@@ -4652,5 +4743,4 @@ export class AdminService {
       project: this.shapeFraudReviewProject(updated),
     };
   }
-
 }

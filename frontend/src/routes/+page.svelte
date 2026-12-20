@@ -1,52 +1,52 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { api } from '$lib/api';
+	import { api } from '#lib/api/index.ts';
 	import { page } from '$app/state';
-	import { env } from '$env/dynamic/public';
+	import { PUBLIC_ENABLE_ONBOARDING } from '$app/env/public';
 
 	// Assets - Hero
-	import heroLogo from '$lib/assets/Logo.svg';
-	import flagOrpheus from '$lib/assets/landing/flag-orpheus.png';
-	import ChevronSvg from '$lib/assets/shapes/chevron.svg';
-	import InputPrompt from '$lib/components/InputPrompt.svelte';
-	import BG from '$lib/components/BG.svelte';
-	import CircleIn from '$lib/components/anim/CircleIn.svelte';
+	import heroLogo from '#lib/assets/Logo.svg';
+	import flagOrpheus from '#lib/assets/landing/flag-orpheus.png';
+	import ChevronSvg from '#lib/assets/shapes/chevron.svg';
+	import InputPrompt from '#lib/components/InputPrompt.svelte';
+	import BG from '#lib/components/BG.svelte';
+	import CircleIn from '#lib/components/anim/CircleIn.svelte';
 
 	// Assets - Divider
-	import divider from '$lib/assets/landing/divider.png';
+	import divider from '#lib/assets/landing/divider.png';
 
 	// Assets - Previous Events
-	import prevEventBg1 from '$lib/assets/landing/prev-event-bg-1.webp';
-	import prevEventBg2 from '$lib/assets/landing/prev-event-bg-2.webp';
-	import prevEventBg3 from '$lib/assets/landing/prev-event-bg-3.webp';
-	import prevEventLogo1 from '$lib/assets/landing/prev-event-logo-1.png';
-	import prevEventLogo2 from '$lib/assets/landing/prev-event-logo-2.png';
-	import campfireLogo from '$lib/assets/landing/campfire-logo.png';
-	import campfirePhoto from '$lib/assets/landing/campfire-photo.webp';
-	import scrapyardLogo from '$lib/assets/landing/scrapyard-logo.svg';
+	import prevEventBg1 from '#lib/assets/landing/prev-event-bg-1.webp';
+	import prevEventBg2 from '#lib/assets/landing/prev-event-bg-2.webp';
+	import prevEventBg3 from '#lib/assets/landing/prev-event-bg-3.webp';
+	import prevEventLogo1 from '#lib/assets/landing/prev-event-logo-1.png';
+	import prevEventLogo2 from '#lib/assets/landing/prev-event-logo-2.png';
+	import campfireLogo from '#lib/assets/landing/campfire-logo.png';
+	import campfirePhoto from '#lib/assets/landing/campfire-photo.webp';
+	import scrapyardLogo from '#lib/assets/landing/scrapyard-logo.svg';
 
 	// Assets - This Summer
 	import createGlobe from 'cobe';
-	import yaml from 'js-yaml';
-	import eventsRaw from '$lib/events/events.yaml?raw';
-	import type { EventConfig } from '$lib/events/types';
-	import faqRaw from '$lib/data/faq.yaml?raw';
+	import * as yaml from 'js-yaml';
+	import eventsRaw from '#lib/events/events.yaml?raw';
+	import type { EventConfig } from '#lib/events/types.ts';
+	import faqRaw from '#lib/data/faq.yaml?raw';
 
 	// Assets - Photo collage
-	import photo1 from '$lib/assets/landing/photo-1.png';
-	import photo2 from '$lib/assets/landing/photo-2.png';
-	import photo3 from '$lib/assets/landing/photo-3.png';
-	import photo4 from '$lib/assets/landing/photo-4.png';
-	import photo5 from '$lib/assets/landing/photo-5.png';
-	import photo6 from '$lib/assets/landing/photo-6.png';
-	import photo7 from '$lib/assets/landing/photo-7.png';
-	import photo8 from '$lib/assets/landing/photo-8.png';
+	import photo1 from '#lib/assets/landing/photo-1.png';
+	import photo2 from '#lib/assets/landing/photo-2.png';
+	import photo3 from '#lib/assets/landing/photo-3.png';
+	import photo4 from '#lib/assets/landing/photo-4.png';
+	import photo5 from '#lib/assets/landing/photo-5.png';
+	import photo6 from '#lib/assets/landing/photo-6.png';
+	import photo7 from '#lib/assets/landing/photo-7.png';
+	import photo8 from '#lib/assets/landing/photo-8.png';
 
 	// Assets - Blurb
-	import blurbPhoto from '$lib/assets/landing/blurb-photo.webp';
-	import blurbPhoto2 from '$lib/assets/landing/blurb-photo-2.webp';
-	import blurbPhoto3 from '$lib/assets/landing/blurb-photo-3.webp';
-	import blurbPhoto4 from '$lib/assets/landing/blurb-photo-4.webp';
+	import blurbPhoto from '#lib/assets/landing/blurb-photo.webp';
+	import blurbPhoto2 from '#lib/assets/landing/blurb-photo-2.webp';
+	import blurbPhoto3 from '#lib/assets/landing/blurb-photo-3.webp';
+	import blurbPhoto4 from '#lib/assets/landing/blurb-photo-4.webp';
 
 	let referralCode = $derived(page.url.searchParams.get('ref') ?? undefined);
 	let utmSource = $derived(page.url.searchParams.get('utm_source') ?? undefined);
@@ -62,8 +62,8 @@
 	let isReturningUser = $state(false);
 	let activeVideo = $state<string | null>(null);
 	let globeCanvas = $state<HTMLCanvasElement | null>(null);
-	const isValidEmail = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signupEmail));
-	const isValidCtaEmail = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ctaEmail));
+	const isValidEmail = $derived((/^[^\s@]+@[^\s@]+\.[^\s@]+$/).test(signupEmail));
+	const isValidCtaEmail = $derived((/^[^\s@]+@[^\s@]+\.[^\s@]+$/).test(ctaEmail));
 
 	const eventsMap = yaml.load(eventsRaw) as Record<string, EventConfig>;
 	// TODO: temporarily hidden from homepage — restore by removing the filter
@@ -172,7 +172,7 @@
 	}
 
 	async function goToApp() {
-		if (env.PUBLIC_ENABLE_ONBOARDING === 'true') {
+		if (PUBLIC_ENABLE_ONBOARDING === 'true') {
 			const { data } = await api.GET('/api/user/auth/onboarding-status');
 			if (data && !data.onboardComplete) {
 				window.location.href = '/app/onboarding';
@@ -183,8 +183,8 @@
 	}
 
 	onMount(() => {
-		api.GET('/api/user/auth/me').then(response => {
-			if (response.data && response.data.hcaId) {
+		api.GET('/api/user/auth/me').then((response) => {
+			if ((response.data as { hcaId?: string } | undefined)?.hcaId) {
 				isReturningUser = true;
 			}
 		});
@@ -304,7 +304,7 @@ void main(){
 			// Lerp with shortest angular path for phi
 			let dPhi = targetPhi - currentPhi;
 			// Normalize to [-PI, PI] to always take the short way around
-			dPhi = ((dPhi + Math.PI) % (2 * Math.PI)) - Math.PI;
+			dPhi = (dPhi + Math.PI) % (2 * Math.PI) - Math.PI;
 			if (dPhi < -Math.PI) dPhi += 2 * Math.PI;
 			currentPhi += dPhi * 0.05;
 			currentTheta += (targetTheta - currentTheta) * 0.05;
@@ -324,12 +324,12 @@ void main(){
 
 		// Prevent browser focus restore from auto-selecting the card
 		setTimeout(() => {
-			if (!signupEmail) {
-				(document.activeElement as HTMLElement)?.blur();
-				cardSelected = false;
-				emailFocused = false;
-			}
-			updateEventScroll();
+				if (!signupEmail) {
+					(document.activeElement as HTMLElement)?.blur();
+					cardSelected = false;
+					emailFocused = false;
+				}
+				updateEventScroll();
 		}, 50);
 
 		return () => {
@@ -438,7 +438,7 @@ void main(){
 	}
 </script>
 
-<svelte:window onkeydown={handleGlobalKeydown} />
+<svelte:window onkeydown={handleGlobalKeydown}></svelte:window>
 
 <svelte:head>
 	<title>Horizons | Hack Club</title>
@@ -496,45 +496,45 @@ void main(){
 			{:else}
 			<div class="relative flex flex-col gap-4 justify-center py-5 px-[30px] z-1">
 				<p class="font-cook text-[32px] text-black m-0 leading-none">SIGN UP NOW</p>
-				<div class="flex gap-3 items-center">
-					<input
-						id="signup-email"
-						type="email"
-						name="email"
-						autocomplete="email"
-						class="email-input bg-[#f3e8d8] border-2 border-black rounded-lg py-2 px-4 font-['Bricolage_Grotesque',sans-serif] text-base font-semibold text-black/50 outline-none w-[280px]"
-						placeholder="orpheus@hackclub.com"
-						bind:value={signupEmail}
-						onkeydown={(e) => handleEmailKeydown(e)}
+					<div class="flex gap-3 items-center">
+						<input
+							id="signup-email"
+							type="email"
+							name="email"
+							autocomplete="email"
+							class="email-input bg-[#f3e8d8] border-2 border-black rounded-lg py-2 px-4 font-['Bricolage_Grotesque',sans-serif] text-base font-semibold text-black/50 outline-none w-[280px]"
+							placeholder="orpheus@hackclub.com"
+							bind:value={signupEmail}
+							onkeydown={(e) => handleEmailKeydown(e)}
 						oninput={() => { if (showInvalidHint) showInvalidHint = false; }}
 						onclick={(e) => { e.stopPropagation(); cardSelected = true; }}
 						onfocus={() => { cardSelected = true; emailFocused = true; }}
 						onblur={() => { emailFocused = false; if (!signupEmail) cardSelected = false; }}
-					/>
-					<button
-						class="signup-btn border-2 border-black rounded-lg py-2 px-4 font-['Bricolage_Grotesque',sans-serif] text-base font-semibold text-black cursor-pointer transition-colors duration-150 hover:bg-[#e89a45]"
-						class:valid={isValidEmail}
-						onclick={(e) => {
-							e.stopPropagation();
+						/>
+						<button
+							class="signup-btn border-2 border-black rounded-lg py-2 px-4 font-['Bricolage_Grotesque',sans-serif] text-base font-semibold text-black cursor-pointer transition-colors duration-150 hover:bg-[#e89a45]"
+							class:valid={isValidEmail}
+							onclick={(e) => {
+								e.stopPropagation();
 							if (isValidEmail) handleSignup(signupEmail);
 							else showInvalidHint = true;
-						}}
-					>SIGN UP</button>
-				</div>
-				{#if showInvalidHint}
+							}}
+						>SIGN UP</button>
+					</div>
+					{#if showInvalidHint}
 					<p class="font-['Bricolage_Grotesque',sans-serif] text-sm m-0 text-[#c00]">Please enter a valid email</p>
-				{/if}
+					{/if}
 				<div class="flex gap-2 items-center [&_div]:h-8! [&_div]:shrink! transition-all duration-(--selected-duration) ease-out {emailFocused ? 'opacity-0 pointer-events-none max-h-0 -mt-4 overflow-hidden' : 'opacity-100 max-h-10'}">
-					<InputPrompt type="Enter" />
-					<p class="font-bold text-sm text-black leading-6">OR</p>
-					<InputPrompt type="click" />
-					<p class="font-bold text-sm text-black leading-6">TO FOCUS</p>
-				</div>
+						<InputPrompt type="Enter" />
+						<p class="font-bold text-sm text-black leading-6">OR</p>
+						<InputPrompt type="click" />
+						<p class="font-bold text-sm text-black leading-6">TO FOCUS</p>
+					</div>
 				<div class="flex gap-2 items-center [&_div]:h-8! [&_div]:shrink! transition-all duration-(--selected-duration) ease-out {emailFocused && isValidEmail ? 'opacity-100 max-h-10' : 'opacity-0 pointer-events-none max-h-0 -mt-4 overflow-hidden'}">
-					<InputPrompt type="Enter" />
-					<p class="font-bold text-sm text-black leading-6">TO SIGN UP</p>
+						<InputPrompt type="Enter" />
+						<p class="font-bold text-sm text-black leading-6">TO SIGN UP</p>
+					</div>
 				</div>
-			</div>
 			{/if}
 		</div>
 
@@ -576,14 +576,24 @@ void main(){
 	</section>
 
 	<!-- ===== BLURB SECTION ===== -->
-	<section class="relative flex flex-col items-center sm:-mt-5 sm:z-0">
-		<div class="divider-top w-full aspect-[1444/120] overflow-hidden relative">
-			<img src={divider} alt="" />
-		</div>
 
-		<div class="bg-black w-full relative py-[51px] px-[81px] pb-[60px] min-h-[620px] max-sm:min-h-0 overflow-hidden max-sm:overflow-visible max-sm:py-[30px] max-sm:px-4">
-			<div class="text-white text-2xl leading-relaxed max-w-[700px] max-sm:text-lg [&_p]:m-0 [&_.bold]:font-bold">
-				<p>This summer, we're running something we've never done before.</p>
+	<section
+		class="relative flex flex-col items-center sm:-mt-5 sm:z-0"
+	>
+		<div
+			class="divider-top w-full aspect-[1444/120] overflow-hidden relative"
+		><img src={divider} alt="" /></div>
+
+		<div
+			class="bg-black w-full relative py-[51px] px-[81px] pb-[60px] min-h-[620px] max-sm:min-h-0 overflow-hidden max-sm:overflow-visible max-sm:py-[30px] max-sm:px-4"
+		>
+			<div
+				class="text-white text-2xl leading-relaxed max-w-[700px] max-sm:text-lg [&_p]:m-0 [&_.bold]:font-bold"
+			>
+				<p>
+					This summer, we're running something we've never done before.
+				</p>
+
 				<p class="bold">&ZeroWidthSpace;</p>
 				<p class="bold">6 hackathons. Ran by teenagers across the globe. For teenagers everywhere.</p>
 				<p class="bold">&ZeroWidthSpace;</p>
@@ -665,10 +675,36 @@ void main(){
 			<a href="https://shipwrecked.hackclub.com" target="_blank" rel="noopener noreferrer" class="border-4 border-black rounded-[20px] shadow-[4px_4px_0px_0px_black] flex flex-col items-center justify-between overflow-hidden relative shrink-0 w-70 h-95 p-6 no-underline transition-transform duration-200 hover:scale-105 bg-[#f3e8d8] bg-cover bg-center max-sm:w-full max-sm:h-auto max-sm:p-4 max-sm:gap-2.5" style="background-image: url({prevEventBg1})">
 				<img src={prevEventLogo1} alt="Shipwrecked" class="relative z-1 object-cover w-[139px] h-[88px]" />
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div class="group/vid relative z-1 w-full aspect-video overflow-hidden rounded-lg cursor-pointer" onclick={(e) => { e.preventDefault(); e.stopPropagation(); activeVideo = 'uXWMr0gdLJA'; }} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); activeVideo = 'uXWMr0gdLJA'; } }}>
-					<img src="https://img.youtube.com/vi/uXWMr0gdLJA/maxresdefault.jpg" alt="" class="absolute inset-0 w-full h-full object-cover transition-transform duration-200 group-hover/vid:scale-110" />
-					<div class="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-200 opacity-70 group-hover/vid:opacity-100">
-						<svg class="w-12 h-12 text-white drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+
+				<div
+					class="group/vid relative z-1 w-full aspect-video overflow-hidden rounded-lg cursor-pointer"
+					onclick={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						activeVideo = 'uXWMr0gdLJA';
+					}}
+					onkeydown={(e) => {
+						if (e.key === 'Enter') {
+							e.preventDefault();
+							e.stopPropagation();
+							activeVideo = 'uXWMr0gdLJA';
+						}
+					}}
+				>
+					<img
+						src="https://img.youtube.com/vi/uXWMr0gdLJA/maxresdefault.jpg"
+						alt=""
+						class="absolute inset-0 w-full h-full object-cover transition-transform duration-200 group-hover/vid:scale-110"
+					/>
+
+					<div
+						class="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-200 opacity-70 group-hover/vid:opacity-100"
+					>
+						<svg
+							class="w-12 h-12 text-white drop-shadow-lg"
+							viewBox="0 0 24 24"
+							fill="currentColor"
+						><path d="M8 5v14l11-7z"></path></svg>
 					</div>
 				</div>
 				<p class="relative z-1 text-base font-semibold text-black text-center m-0">A hackathon on an island in the Boston Harbor!</p>
@@ -678,10 +714,36 @@ void main(){
 			<a href="https://apocalypse.hackclub.com" target="_blank" rel="noopener noreferrer" class="border-4 border-black rounded-[20px] shadow-[4px_4px_0px_0px_black] flex flex-col items-center justify-between overflow-hidden relative shrink-0 w-70 h-95 p-6 no-underline transition-transform duration-200 hover:scale-105 bg-[#f3e8d8] bg-cover bg-center max-sm:w-full max-sm:h-auto max-sm:p-4 max-sm:gap-2.5" style="background-image: linear-gradient(to bottom, transparent, rgba(0,0,0,0.6)), url({prevEventBg2})">
 				<img src={prevEventLogo2} alt="Apocalypse" class="relative z-1 w-full object-cover" style="aspect-ratio: 3240/1080;" />
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div class="group/vid relative z-1 w-full aspect-video overflow-hidden rounded-lg cursor-pointer" onclick={(e) => { e.preventDefault(); e.stopPropagation(); activeVideo = 'QvCoISXfcE8'; }} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); activeVideo = 'QvCoISXfcE8'; } }}>
-					<img src="https://img.youtube.com/vi/QvCoISXfcE8/maxresdefault.jpg" alt="" class="absolute inset-0 w-full h-full object-cover transition-transform duration-200 group-hover/vid:scale-110" />
-					<div class="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-200 opacity-70 group-hover/vid:opacity-100">
-						<svg class="w-12 h-12 text-white drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+
+				<div
+					class="group/vid relative z-1 w-full aspect-video overflow-hidden rounded-lg cursor-pointer"
+					onclick={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						activeVideo = 'QvCoISXfcE8';
+					}}
+					onkeydown={(e) => {
+						if (e.key === 'Enter') {
+							e.preventDefault();
+							e.stopPropagation();
+							activeVideo = 'QvCoISXfcE8';
+						}
+					}}
+				>
+					<img
+						src="https://img.youtube.com/vi/QvCoISXfcE8/maxresdefault.jpg"
+						alt=""
+						class="absolute inset-0 w-full h-full object-cover transition-transform duration-200 group-hover/vid:scale-110"
+					/>
+
+					<div
+						class="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-200 opacity-70 group-hover/vid:opacity-100"
+					>
+						<svg
+							class="w-12 h-12 text-white drop-shadow-lg"
+							viewBox="0 0 24 24"
+							fill="currentColor"
+						><path d="M8 5v14l11-7z"></path></svg>
 					</div>
 				</div>
 				<p class="relative z-1 text-base font-semibold text-white text-center m-0 w-full">Canada's largest high school hackathon!</p>
@@ -691,10 +753,36 @@ void main(){
 			<a href="https://scrapyard.hackclub.com" target="_blank" rel="noopener noreferrer" class="border-4 border-black rounded-[20px] shadow-[4px_4px_0px_0px_black] flex flex-col items-center justify-between overflow-hidden relative shrink-0 w-70 h-95 p-6 no-underline transition-transform duration-200 hover:scale-105 bg-[#f3e8d8] bg-cover bg-center max-sm:w-full max-sm:h-auto max-sm:p-4 max-sm:gap-2.5" style="background-image: url({prevEventBg3})">
 				<img src={scrapyardLogo} alt="Scrapyard" class="relative z-1 w-[119px] h-[57px]" />
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div class="group/vid relative z-1 w-full aspect-video overflow-hidden rounded-lg cursor-pointer" onclick={(e) => { e.preventDefault(); e.stopPropagation(); activeVideo = '8iM1W8kXrQA'; }} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); activeVideo = '8iM1W8kXrQA'; } }}>
-					<img src="https://img.youtube.com/vi/8iM1W8kXrQA/maxresdefault.jpg" alt="" class="absolute inset-0 w-full h-full object-cover transition-transform duration-200 group-hover/vid:scale-110" />
-					<div class="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-200 opacity-70 group-hover/vid:opacity-100">
-						<svg class="w-12 h-12 text-white drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+
+				<div
+					class="group/vid relative z-1 w-full aspect-video overflow-hidden rounded-lg cursor-pointer"
+					onclick={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						activeVideo = '8iM1W8kXrQA';
+					}}
+					onkeydown={(e) => {
+						if (e.key === 'Enter') {
+							e.preventDefault();
+							e.stopPropagation();
+							activeVideo = '8iM1W8kXrQA';
+						}
+					}}
+				>
+					<img
+						src="https://img.youtube.com/vi/8iM1W8kXrQA/maxresdefault.jpg"
+						alt=""
+						class="absolute inset-0 w-full h-full object-cover transition-transform duration-200 group-hover/vid:scale-110"
+					/>
+
+					<div
+						class="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-200 opacity-70 group-hover/vid:opacity-100"
+					>
+						<svg
+							class="w-12 h-12 text-white drop-shadow-lg"
+							viewBox="0 0 24 24"
+							fill="currentColor"
+						><path d="M8 5v14l11-7z"></path></svg>
 					</div>
 				</div>
 				<p class="relative z-1 text-base font-semibold text-white text-center m-0 w-full">A hackathon about building the stupidest projects ever</p>
@@ -728,13 +816,28 @@ void main(){
 			{/if}
 
 			<!-- Divider masks -->
-			<div class="summer-divider-mask absolute top-0 left-0 w-full aspect-[1444/120] z-20" style="background-color: #f3e8d8;"></div>
-			<div class="summer-divider-mask absolute bottom-0 left-0 w-full aspect-[1444/120] z-20 rotate-180" style="background-color: #f3e8d8;"></div>
 
-			<div class="relative z-1 flex flex-col gap-8 h-full pt-[100px] pb-[100px] max-sm:pt-20 max-sm:pb-10 px-[60px] max-sm:px-4">
-				<h2 class="font-cook text-[32px] max-sm:text-base text-black m-0 whitespace-nowrap" style="-webkit-text-stroke: 8px #f3e8d8; paint-order: stroke fill;">This summer, we're running...</h2>
+			<div
+				class="summer-divider-mask absolute top-0 left-0 w-full aspect-[1444/120] z-20"
+				style="background-color: #f3e8d8;"
+			></div>
 
-				<div class="flex-1 min-h-0 overflow-visible relative max-sm:overflow-hidden">
+			<div
+				class="summer-divider-mask absolute bottom-0 left-0 w-full aspect-[1444/120] z-20 rotate-180"
+				style="background-color: #f3e8d8;"
+			></div>
+
+			<div
+				class="relative z-1 flex flex-col gap-8 h-full pt-[100px] pb-[100px] max-sm:pt-20 max-sm:pb-10 px-[60px] max-sm:px-4"
+			>
+				<h2
+					class="font-cook text-[32px] max-sm:text-base text-black m-0 whitespace-nowrap"
+					style="-webkit-text-stroke: 8px #f3e8d8; paint-order: stroke fill;"
+				>This summer, we're running...</h2>
+
+				<div
+					class="flex-1 min-h-0 overflow-visible relative max-sm:overflow-hidden"
+				>
 					<div
 						class="flex gap-6 items-center h-full max-sm:flex-col max-sm:gap-8 max-sm:h-auto max-sm:items-stretch"
 						bind:this={eventListEl}
@@ -852,106 +955,106 @@ void main(){
 		<div class="flex flex-col items-center gap-8 py-16 px-[60px] max-sm:px-4 max-sm:py-8">
 			<h2 class="font-cook text-[32px] max-sm:text-2xl text-black m-0 text-center">Join us this summer!</h2>
 
-			<!-- CTA signup card (desktop) -->
-			<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-			<div
-				use:observeCtaCard
-				class="max-sm:hidden signup-card border-4 border-black rounded-[20px] shadow-[4px_4px_0px_0px_black] w-[904px] max-w-full relative overflow-hidden cursor-pointer bg-[#f3e8d8] transition-all duration-(--juice-duration) ease-(--juice-easing) {ctaCardSelected ? 'scale-[1.05]' : 'scale-100'}"
+				<!-- CTA signup card (desktop) -->
+				<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+				<div
+					use:observeCtaCard
+					class="max-sm:hidden signup-card border-4 border-black rounded-[20px] shadow-[4px_4px_0px_0px_black] w-[904px] max-w-full relative overflow-hidden cursor-pointer bg-[#f3e8d8] transition-all duration-(--juice-duration) ease-(--juice-easing) {ctaCardSelected ? 'scale-[1.05]' : 'scale-100'}"
 				onmousedown={(e) => { e.preventDefault(); if (isReturningUser) goToApp(); else selectCtaCard(); }}
-			>
-				<!-- Orange fill -->
+				>
+					<!-- Orange fill -->
 				<div class="absolute inset-0 bg-[#ffa936] transition-opacity duration-(--selected-duration) {ctaCardSelected || isReturningUser ? 'opacity-100' : 'opacity-0'}"></div>
-				<!-- Chevron arrows -->
+					<!-- Chevron arrows -->
 				<div class="absolute right-[10%] top-[45%] -translate-y-1/2 scale-[2.1] pointer-events-none transition-opacity duration-(--selected-duration) delay-100 {ctaCardSelected || isReturningUser ? 'opacity-100' : 'opacity-0'}">
-					<img src={ChevronSvg} alt="" class="h-45 w-auto" />
-				</div>
-				{#if isReturningUser}
+						<img src={ChevronSvg} alt="" class="h-45 w-auto" />
+					</div>
+					{#if isReturningUser}
 					<div class="relative flex flex-col items-center justify-center gap-6 py-5 px-7.5 z-1">
 						<p class="font-cook text-[48px] text-black m-0 leading-none">LOG BACK IN</p>
 						<div class="flex gap-2 items-center [&_div]:h-8! [&_div]:shrink!">
-							<InputPrompt type="Enter" />
-							<p class="font-bold text-sm text-black leading-6">OR</p>
-							<InputPrompt type="click" />
-							<p class="font-bold text-sm text-black leading-6">TO LOG BACK IN</p>
+								<InputPrompt type="Enter" />
+								<p class="font-bold text-sm text-black leading-6">OR</p>
+								<InputPrompt type="click" />
+								<p class="font-bold text-sm text-black leading-6">TO LOG BACK IN</p>
+							</div>
 						</div>
-					</div>
-				{:else}
+					{:else}
 				<div class="relative flex flex-col gap-4 justify-center py-5 px-7.5 z-1">
 					<p class="font-cook text-[32px] text-black m-0 leading-none">SIGN UP NOW</p>
-					<div class="flex gap-3 items-center">
-						<input
-							id="cta-email"
-							type="email"
-							name="email"
-							autocomplete="email"
-							class="email-input bg-[#f3e8d8] border-2 border-black rounded-lg py-2 px-4 font-bricolage text-base font-semibold text-black/50 outline-none w-70"
-							placeholder="orpheus@hackclub.com"
-							bind:value={ctaEmail}
-							onkeydown={(e) => handleCtaEmailKeydown(e)}
+							<div class="flex gap-3 items-center">
+								<input
+									id="cta-email"
+									type="email"
+									name="email"
+									autocomplete="email"
+									class="email-input bg-[#f3e8d8] border-2 border-black rounded-lg py-2 px-4 font-bricolage text-base font-semibold text-black/50 outline-none w-70"
+									placeholder="orpheus@hackclub.com"
+									bind:value={ctaEmail}
+									onkeydown={(e) => handleCtaEmailKeydown(e)}
 							oninput={() => { if (ctaInvalidHint) ctaInvalidHint = false; }}
 							onclick={(e) => { e.stopPropagation(); ctaCardSelected = true; }}
 							onfocus={() => { ctaCardSelected = true; ctaEmailFocused = true; }}
 							onblur={() => { ctaEmailFocused = false; if (!ctaEmail) ctaCardSelected = false; }}
-						/>
-						<button
-							class="signup-btn border-2 border-black rounded-lg py-2 px-4 font-bricolage text-base font-semibold text-black cursor-pointer transition-colors duration-150 hover:bg-[#e89a45]"
-							class:valid={isValidCtaEmail}
-							onclick={(e) => {
-								e.stopPropagation();
+								/>
+								<button
+									class="signup-btn border-2 border-black rounded-lg py-2 px-4 font-bricolage text-base font-semibold text-black cursor-pointer transition-colors duration-150 hover:bg-[#e89a45]"
+									class:valid={isValidCtaEmail}
+									onclick={(e) => {
+										e.stopPropagation();
 								if (isValidCtaEmail) handleSignup(ctaEmail);
 								else ctaInvalidHint = true;
-							}}
-						>SIGN UP</button>
-					</div>
-					{#if ctaInvalidHint}
-						<p class="font-bricolage text-sm m-0 text-[#c00]">Please enter a valid email</p>
-					{/if}
+									}}
+								>SIGN UP</button>
+							</div>
+							{#if ctaInvalidHint}
+								<p class="font-bricolage text-sm m-0 text-[#c00]">Please enter a valid email</p>
+							{/if}
 					<div class="flex gap-2 items-center [&_div]:h-8! [&_div]:shrink! transition-all duration-(--selected-duration) ease-out {ctaEmailFocused ? 'opacity-0 pointer-events-none max-h-0 -mt-4 overflow-hidden' : 'opacity-100 max-h-10'}">
-						<InputPrompt type="Enter" />
-						<p class="font-bold text-sm text-black leading-6">OR</p>
-						<InputPrompt type="click" />
-						<p class="font-bold text-sm text-black leading-6">TO FOCUS</p>
-					</div>
+								<InputPrompt type="Enter" />
+								<p class="font-bold text-sm text-black leading-6">OR</p>
+								<InputPrompt type="click" />
+								<p class="font-bold text-sm text-black leading-6">TO FOCUS</p>
+							</div>
 					<div class="flex gap-2 items-center [&_div]:h-8! [&_div]:shrink! transition-all duration-(--selected-duration) ease-out {ctaEmailFocused && isValidCtaEmail ? 'opacity-100 max-h-10' : 'opacity-0 pointer-events-none max-h-0 -mt-4 overflow-hidden'}">
-						<InputPrompt type="Enter" />
-						<p class="font-bold text-sm text-black leading-6">TO SIGN UP</p>
-					</div>
+								<InputPrompt type="Enter" />
+								<p class="font-bold text-sm text-black leading-6">TO SIGN UP</p>
+							</div>
+						</div>
+					{/if}
 				</div>
-				{/if}
-			</div>
 
-			<!-- CTA signup (mobile) -->
-			<div class="hidden max-sm:flex flex-col gap-3 w-full">
-				{#if isReturningUser}
-					<button
-						class="signup-btn valid border-2 border-black rounded-lg py-2 px-4 font-bricolage text-2xl font-semibold text-black cursor-pointer w-full"
-						onclick={goToApp}
-					>LOG BACK IN</button>
-				{:else}
-					<input
-						type="email"
-						name="email"
-						autocomplete="email"
-						class="email-input bg-[#f3e8d8] border-2 border-black rounded-lg py-2 px-4 font-bricolage text-2xl font-semibold text-black/50 outline-none w-full"
-						placeholder="orpheus@hackclub.com"
-						bind:value={ctaEmail}
-						onkeydown={(e) => handleCtaEmailKeydown(e)}
+				<!-- CTA signup (mobile) -->
+				<div class="hidden max-sm:flex flex-col gap-3 w-full">
+					{#if isReturningUser}
+						<button
+							class="signup-btn valid border-2 border-black rounded-lg py-2 px-4 font-bricolage text-2xl font-semibold text-black cursor-pointer w-full"
+							onclick={goToApp}
+						>LOG BACK IN</button>
+					{:else}
+						<input
+							type="email"
+							name="email"
+							autocomplete="email"
+							class="email-input bg-[#f3e8d8] border-2 border-black rounded-lg py-2 px-4 font-bricolage text-2xl font-semibold text-black/50 outline-none w-full"
+							placeholder="orpheus@hackclub.com"
+							bind:value={ctaEmail}
+							onkeydown={(e) => handleCtaEmailKeydown(e)}
 						oninput={() => { if (ctaInvalidHint) ctaInvalidHint = false; }}
-					/>
-					<button
-						class="signup-btn border-2 border-black rounded-lg py-2 px-4 font-bricolage text-2xl font-semibold text-black cursor-pointer w-full"
-						class:valid={isValidCtaEmail}
-						onclick={() => {
+						/>
+						<button
+							class="signup-btn border-2 border-black rounded-lg py-2 px-4 font-bricolage text-2xl font-semibold text-black cursor-pointer w-full"
+							class:valid={isValidCtaEmail}
+							onclick={() => {
 							if (isValidCtaEmail) handleSignup(ctaEmail);
 							else ctaInvalidHint = true;
-						}}
-					>SIGN UP</button>
-					{#if ctaInvalidHint}
+							}}
+						>SIGN UP</button>
+						{#if ctaInvalidHint}
 						<p class="font-bricolage text-sm m-0 text-[#c00] text-center">Please enter a valid email</p>
+						{/if}
 					{/if}
-				{/if}
+				</div>
 			</div>
-		</div>
 		</div>
 	</section>
 

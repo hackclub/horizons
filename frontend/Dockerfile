@@ -1,27 +1,38 @@
-FROM node:24-alpine AS builder
+FROM node:24-alpine AS base
+COPY --from=oven/bun:1.5.0-alpine /usr/local/bin/bun /usr/local/bin/bun
+
+FROM base AS builder
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
-
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY package.json bun.lock bunfig.toml ./
 COPY frontend/package.json ./frontend/
-RUN pnpm install --frozen-lockfile --filter frontend
+COPY admin/package.json ./admin/
+COPY backend/package.json ./backend/
+COPY gateway/package.json ./gateway/
+RUN bun install --frozen-lockfile --filter frontend
 
 COPY frontend ./frontend
-RUN pnpm --filter frontend run build
+RUN cd frontend && bun run build
+
+FROM base AS deps
+
+WORKDIR /app
+
+COPY package.json bun.lock bunfig.toml ./
+COPY frontend/package.json ./frontend/
+COPY admin/package.json ./admin/
+COPY backend/package.json ./backend/
+COPY gateway/package.json ./gateway/
+RUN bun install --frozen-lockfile --filter frontend --production
 
 FROM node:24-alpine
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
-
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/frontend/node_modules ./frontend/node_modules
 COPY --from=builder /app/frontend/package.json ./frontend/
-COPY --from=builder /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
-
-RUN pnpm install --prod --frozen-lockfile --filter frontend
-
 COPY --from=builder /app/frontend/build ./frontend/build
 
 WORKDIR /app/frontend

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Skeleton } from '$lib/components';
+	import { Skeleton } from '#lib/components/index.ts';
 
 	interface PerProject {
 		name: string;

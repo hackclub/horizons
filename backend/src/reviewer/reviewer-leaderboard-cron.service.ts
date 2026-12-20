@@ -140,7 +140,7 @@ export class ReviewerLeaderboardCronService {
       { total: number; approved: number; rejected: number }
     >();
     for (const sub of submissions) {
-      const id = parseInt(sub.reviewedBy!);
+      const id = parseInt(sub.reviewedBy);
       if (isNaN(id)) continue;
       const entry = counts.get(id) ?? { total: 0, approved: 0, rejected: 0 };
       entry.total += 1;
@@ -166,7 +166,7 @@ export class ReviewerLeaderboardCronService {
       rejected: number;
     })[] = reviewerIds.map((id) => {
       const u = userMap.get(id);
-      const entry = counts.get(id)!;
+      const entry = counts.get(id);
       return {
         reviewerId: id,
         count: entry.total,
@@ -176,7 +176,9 @@ export class ReviewerLeaderboardCronService {
         slackUserId: u?.slackUserId ?? null,
       };
     });
-    leaderboard.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    leaderboard.sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+    );
 
     const totalReviews = submissions.length;
     const medals = ['🥇', '🥈', '🥉'];
@@ -186,7 +188,7 @@ export class ReviewerLeaderboardCronService {
       return `${rankBadge} ${who} — *${r.count}* (${r.approved} approved · ${r.rejected} rejected)`;
     });
 
-    const blocks: any[] = [
+    const blocks: Parameters<SlackService['postToChannel']>[2] = [
       {
         type: 'header',
         text: {

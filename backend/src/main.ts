@@ -74,4 +74,4 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`🦉 Unified service running on port ${port}`);
 }
-bootstrap();
+void bootstrap();

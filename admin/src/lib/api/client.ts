@@ -1,11 +1,11 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from './schema';
-import { env } from '$env/dynamic/public';
-import { browser } from '$app/environment';
-import { base } from '$app/paths';
+import { PUBLIC_API_URL } from '$app/env/public';
+import { browser } from '$app/env';
+import { resolve } from '$app/paths';
 
 const getBaseUrl = () => {
-	return env.PUBLIC_API_URL || 'http://localhost:3002';
+	return PUBLIC_API_URL || 'http://localhost:3002';
 };
 
 export const api = createClient<paths>({
@@ -30,13 +30,13 @@ function bounceToLogin() {
 	if (redirecting) return;
 	redirecting = true;
 	const next = encodeURIComponent(window.location.pathname + window.location.search);
-	window.location.href = `${base}/login?next=${next}`;
+	window.location.href = resolve(`login?next=${next}`);
 }
 const authRedirect: Middleware = {
 	async onResponse({ request, response }) {
 		if (!browser || response.status !== 401 || redirecting) return response;
 		// The login page itself probes /me while signed out — never bounce it.
-		if (window.location.pathname.startsWith(`${base}/login`)) return response;
+		if (window.location.pathname.startsWith(resolve(`login`))) return response;
 
 		// A 401 on the session probe itself is an unambiguously dead session.
 		if (request.url.endsWith(ME_PATH)) {

@@ -7,12 +7,7 @@ import { LoopsModule } from '../loops/loops.module';
 import { TicketQualifyEmailModule } from '../ticket-qualify-email/ticket-qualify-email.module';
 
 @Module({
-  imports: [
-    AirtableModule,
-    SlackModule,
-    LoopsModule,
-    TicketQualifyEmailModule,
-  ],
+  imports: [AirtableModule, SlackModule, LoopsModule, TicketQualifyEmailModule],
   providers: [SubmissionApprovalService, PrismaService],
   exports: [SubmissionApprovalService],
 })

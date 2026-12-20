@@ -19,7 +19,7 @@ function ymd(d: Date): string {
  * Hits the real Hackatime API — run manually, not in CI.
  *
  * Usage:
- *   pnpm --filter backend test spans.integration --runInBand
+ *   bun run --cwd backend test spans.integration --runInBand
  *
  * Requires HACKATIME_API_KEY in backend/.env. Fetches the last 7 UTC days for
  * hackatime user 100 (horizons user 1) and verifies span shape, bucket totals,
@@ -59,7 +59,9 @@ describe('Hackatime spans (integration)', () => {
       const projects = new Set(
         spans.map((s) => s.project).filter((p): p is string => !!p),
       );
-      console.log(`Distinct projects: ${Array.from(projects).join(', ') || '(none labeled)'}`);
+      console.log(
+        `Distinct projects: ${Array.from(projects).join(', ') || '(none labeled)'}`,
+      );
       console.log('Sample span:', spans[0]);
     }
   });
@@ -67,7 +69,9 @@ describe('Hackatime spans (integration)', () => {
   it('buckets into UTC per-day totals that fit inside the window', () => {
     const buckets = secondsPerLocalDay(spans, 'UTC');
     console.log('UTC per-day totals:');
-    for (const [day, sec] of [...buckets].sort()) {
+    for (const [day, sec] of [...buckets].sort(([a], [b]) =>
+      a < b ? -1 : 1,
+    )) {
       console.log(`  ${day}: ${Math.round(sec / 60)} min`);
     }
     const totalSec = [...buckets.values()].reduce((a, b) => a + b, 0);
@@ -88,7 +92,9 @@ describe('Hackatime spans (integration)', () => {
     expect(Math.abs(utcTotal - nyTotal)).toBeLessThanOrEqual(1);
 
     console.log('NYC per-day totals:');
-    for (const [day, sec] of [...nyBuckets].sort()) {
+    for (const [day, sec] of [...nyBuckets].sort(([a], [b]) =>
+      a < b ? -1 : 1,
+    )) {
       console.log(`  ${day}: ${Math.round(sec / 60)} min`);
     }
   });

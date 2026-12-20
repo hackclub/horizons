@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
 	import { backOut, cubicIn, cubicOut } from 'svelte/easing';
-	import { reduceAnimations } from '$lib/store/settingsCache';
+	import { reduceAnimations } from '#lib/store/settingsCache.ts';
 	import PulseDot from './PulseDot.svelte';
-	import type { UserAnnouncement } from '$lib/store/announcementsCache';
+	import type { UserAnnouncement } from '#lib/store/announcementsCache.ts';
 
 	let {
 		announcement,

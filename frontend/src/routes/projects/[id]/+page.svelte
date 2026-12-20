@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import heroPlaceholder from '$lib/assets/projects/hero-placeholder.png';
-	import TurbulentImage from '$lib/components/TurbulentImage.svelte';
-	import BackButton from '$lib/components/BackButton.svelte';
-	import { api, type components } from '$lib/api';
-	import { EXIT_DURATION } from '$lib';
-	import { hasRole } from '$lib/roles';
+	import heroPlaceholder from '#lib/assets/projects/hero-placeholder.png';
+	import TurbulentImage from '#lib/components/TurbulentImage.svelte';
+	import BackButton from '#lib/components/BackButton.svelte';
+	import { api, type components } from '#lib/api/index.ts';
+	import { EXIT_DURATION } from '#lib';
+	import { hasRole } from '#lib/roles.ts';
 	import { onMount } from 'svelte';
 
 	type PublicProject = components['schemas']['PublicProjectResponse'];
@@ -28,7 +28,7 @@
 		api
 			.GET('/api/user/auth/me')
 			.then(({ data }) => {
-				canReview = hasRole(data?.roles as string[] | undefined, 'reviewer', 'admin');
+				canReview = hasRole((data as { roles?: string[] } | undefined)?.roles, 'reviewer', 'admin');
 			})
 			.catch(() => {});
 	});

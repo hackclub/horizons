@@ -1,4 +1,4 @@
-import { api, type components } from '$lib/api';
+import { api, type components } from '#lib/api/index.ts';
 
 type ClaimInfo = components['schemas']['ClaimInfoResponse'];
 

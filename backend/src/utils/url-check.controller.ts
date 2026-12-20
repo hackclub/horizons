@@ -111,8 +111,11 @@ export class UrlCheckController {
       }
 
       return (await res.json()) as UrlCheckResponse;
-    } catch (err: any) {
-      this.logger.error('URL check worker call failed', err?.stack ?? err);
+    } catch (err: unknown) {
+      this.logger.error(
+        'URL check worker call failed',
+        (err as { stack?: unknown } | null | undefined)?.stack ?? err,
+      );
       return this.unreachable();
     }
   }

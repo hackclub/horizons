@@ -1,5 +1,5 @@
 import { writable, type Writable } from 'svelte/store';
-import { api, type components } from '$lib/api';
+import { api, type components } from '#lib/api/index.ts';
 import {
 	invalidateCache as invalidateProjectsListCache,
 	patchProjectInCache,

@@ -60,7 +60,7 @@ function tzOffsetMinutesAt(utcMs: number, tz: string): number {
     second: '2-digit',
   });
   const parts = dtf.formatToParts(new Date(utcMs));
-  const part = (t: string) => Number(parts.find((p) => p.type === t)!.value);
+  const part = (t: string) => Number(parts.find((p) => p.type === t).value);
   const localEpoch = Date.UTC(
     part('year'),
     part('month') - 1,
@@ -201,12 +201,18 @@ export async function fetchSpans(opts: {
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue;
     const r = item as Record<string, unknown>;
-    const start = typeof r.start_time === 'number' ? r.start_time
-      : typeof r.start === 'number' ? r.start
-      : null;
-    const end = typeof r.end_time === 'number' ? r.end_time
-      : typeof r.end === 'number' ? r.end
-      : null;
+    const start =
+      typeof r.start_time === 'number'
+        ? r.start_time
+        : typeof r.start === 'number'
+          ? r.start
+          : null;
+    const end =
+      typeof r.end_time === 'number'
+        ? r.end_time
+        : typeof r.end === 'number'
+          ? r.end
+          : null;
     if (start == null || end == null || end <= start) continue;
     out.push({
       start,

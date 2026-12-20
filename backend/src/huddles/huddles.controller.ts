@@ -1,9 +1,4 @@
-import {
-  Controller,
-  Get,
-  Query,
-  BadRequestException,
-} from '@nestjs/common';
+import { Controller, Get, Query, BadRequestException } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { HuddlesService } from './huddles.service';
 import { HuddleStatusResponse } from './dto/huddle-status-response.dto';
@@ -19,7 +14,9 @@ export class HuddlesController {
     @Query('channel') channelId: string,
   ): Promise<HuddleStatusResponse> {
     if (!channelId) {
-      throw new BadRequestException('Missing required query parameter: channel');
+      throw new BadRequestException(
+        'Missing required query parameter: channel',
+      );
     }
     return this.huddlesService.getHuddleStatus(channelId);
   }

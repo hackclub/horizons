@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { theme, toggleTheme } from '$lib/themeStore';
+	import { theme, toggleTheme } from '#lib/themeStore.ts';
 
 	interface Props {
 		currentIndex: number;

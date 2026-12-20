@@ -56,7 +56,10 @@ export class RecalculateHoursResponse {
 }
 
 export class ActiveCodersTodayResponse {
-  @ApiProperty({ description: 'Distinct users with project activity since start of today (UTC)' })
+  @ApiProperty({
+    description:
+      'Distinct users with project activity since start of today (UTC)',
+  })
   count: number;
 }
 

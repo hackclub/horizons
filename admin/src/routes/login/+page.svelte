@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { base } from '$app/paths';
-	import { page } from '$app/stores';
-	import { api } from '$lib/api';
-	import { ensureUser, clearUser, type CurrentUser } from '$lib/auth';
-	import { isPrivileged } from '$lib/roles';
-	import { theme } from '$lib/themeStore';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { api } from '#lib/api/index.ts';
+	import { ensureUser, clearUser, type CurrentUser } from '#lib/auth.ts';
+	import { isPrivileged } from '#lib/roles.ts';
+	import { theme } from '#lib/themeStore.ts';
 
 	// 'checking' while the session resolves, 'signin' when logged out,
 	// 'unauthorized' when signed in without a reviewer/admin role.
@@ -18,9 +18,9 @@
 	// Where to land after login. Relative same-origin paths only — the OAuth
 	// callback enforces the same rule on its end.
 	function nextPath(): string {
-		const next = $page.url.searchParams.get('next');
+		const next = page.url.searchParams.get('next');
 		if (next && next.startsWith('/') && !next.startsWith('//')) return next;
-		return `${base}/home`;
+		return resolve(`home`);
 	}
 
 	onMount(async () => {
@@ -71,10 +71,22 @@
 	<title>Horizons — Admin Login</title>
 </svelte:head>
 
-<div class="flex min-h-screen items-center justify-center bg-rv-bg px-6 font-[Inter,sans-serif] text-rv-text">
-	<div class="w-full max-w-sm rounded-xl border border-rv-border bg-rv-surface p-8">
-		<div class="mb-6 flex flex-col items-center gap-3 text-center">
-			<img src="{base}/logos/horizons_admin_icon.svg" alt="" class="size-10" class:invert={$theme === 'dark'} />
+<div
+	class="flex min-h-screen items-center justify-center bg-rv-bg px-6 font-[Inter,sans-serif] text-rv-text"
+>
+	<div
+		class="w-full max-w-sm rounded-xl border border-rv-border bg-rv-surface p-8"
+	>
+		<div
+			class="mb-6 flex flex-col items-center gap-3 text-center"
+		>
+			<img
+				src="{resolve('')}/logos/horizons_admin_icon.svg"
+				alt=""
+				class="size-10"
+				class:invert={$theme === 'dark'}
+			/>
+
 			<div>
 				<h1 class="text-xl font-semibold">Horizons Admin</h1>
 				<p class="mt-1 text-sm text-rv-dim">Reviewer &amp; admin dashboard</p>

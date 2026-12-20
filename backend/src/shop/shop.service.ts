@@ -3,7 +3,6 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma.service';
 import { CreateItemDto } from './dto/create-item.dto';
 import { UpdateItemDto } from './dto/update-item.dto';
@@ -18,7 +17,6 @@ import { ShippingAddressResponse } from './dto/shop-response.dto';
 export class ShopService {
   constructor(
     private prisma: PrismaService,
-    private configService: ConfigService,
     private balanceService: BalanceService,
     private airtableService: AirtableService,
   ) {}
@@ -323,7 +321,12 @@ export class ShopService {
       `[Shop Purchase] Starting purchase for userId: ${userId}, itemId: ${itemId}, variantId: ${variantId || 'none'}, quantity: ${quantity}`,
     );
 
-    await this.balanceService.verifyEligibility(userId, 'Shop Purchase', undefined, { allowAgedOut: true });
+    await this.balanceService.verifyEligibility(
+      userId,
+      'Shop Purchase',
+      undefined,
+      { allowAgedOut: true },
+    );
     await this.balanceService.assertShopOpen(userId);
 
     const item = await this.prisma.shopItem.findUnique({
@@ -370,7 +373,7 @@ export class ShopService {
     }
 
     let cost = item.cost;
-    let variant = null;
+    let variant: (typeof item.variants)[number] = null;
     let description = item.name;
 
     if (item.variants.length > 0) {

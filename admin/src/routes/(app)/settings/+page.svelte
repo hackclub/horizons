@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { api, type components } from '$lib/api';
-    import { ensureUser } from '$lib/auth';
-    import { Button, Card, TextField, WhitelistEditor } from '$lib/components';
+    import { api, type components } from '#lib/api/index.ts';
+    import { ensureUser } from '#lib/auth.ts';
+    import { Button, Card, TextField, WhitelistEditor } from '#lib/components/index.ts';
 
     type ReviewerLeaderboardEntry = components['schemas']['ReviewerLeaderboardEntry'];
     type PriorityUserResponse = components['schemas']['PriorityUserResponse'];

@@ -5,7 +5,7 @@ export type SettingsTab = 'preferences' | 'hackatime';
 /**
  * Resource-saving tiers. 'high' throttles pollers and stops always-running
  * decorative motion; 'ultra' additionally minimizes one-shot animations, idle
- * slideshows, countdown tick rate, and music autoplay. See `$lib/perf`.
+ * slideshows, countdown tick rate, and music autoplay. See `#lib/perf.ts`.
  */
 export type PerfMode = 'off' | 'high' | 'ultra';
 

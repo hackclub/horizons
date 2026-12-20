@@ -39,10 +39,7 @@ export class AnnouncementsAuthController {
 
   @Post(':id/read')
   @ApiCreatedResponse({ type: MarkReadResponse })
-  async markRead(
-    @Param('id', ParseIntPipe) id: number,
-    @Req() req: Request,
-  ) {
+  async markRead(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
     return this.service.markRead(req.user.userId, id);
   }
 }

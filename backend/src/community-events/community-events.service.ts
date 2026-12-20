@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { CreateCommunityEventDto } from './dto/create-community-event.dto';
 import { UpdateCommunityEventDto } from './dto/update-community-event.dto';
@@ -66,7 +70,8 @@ export class CommunityEventsService {
       throw new NotFoundException('Community event not found');
     }
 
-    const data: Record<string, unknown> = { ...dto };
+    const data: Record<string, unknown> = {};
+    Object.assign(data, dto);
     if (dto.start) data.start = new Date(dto.start);
     if (dto.end) data.end = new Date(dto.end);
 

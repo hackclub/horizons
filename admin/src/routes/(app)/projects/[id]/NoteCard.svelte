@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { api } from '$lib/api';
-    import { Skeleton } from '$lib/components';
-    import { Pencil } from 'lucide-svelte';
+    import { api } from '#lib/api/index.ts';
+    import { Skeleton } from '#lib/components/index.ts';
+    import { Pencil } from '@lucide/svelte';
 
     interface Props {
         title: string;

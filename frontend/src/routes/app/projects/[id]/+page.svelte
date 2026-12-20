@@ -2,16 +2,16 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import heroPlaceholder from '$lib/assets/projects/hero-placeholder.png';
-	import InputPrompt from '$lib/components/InputPrompt.svelte';
-	import TurbulentImage from '$lib/components/TurbulentImage.svelte';
-	import BackButton from '$lib/components/BackButton.svelte';
-	import { createGridNav } from '$lib/nav/wasd.svelte';
-	import { projectDetailStore, fetchProjectDetail, preloadEditData, invalidateAllProjectCaches } from '$lib/store/projectDetailCache';
-	import { fetchProjects, projectsStore } from '$lib/store/projectCache';
-	import type { components } from '$lib/api';
-	import { api } from '$lib/api';
-	import { EXIT_DURATION } from '$lib';
+	import heroPlaceholder from '#lib/assets/projects/hero-placeholder.png';
+	import InputPrompt from '#lib/components/InputPrompt.svelte';
+	import TurbulentImage from '#lib/components/TurbulentImage.svelte';
+	import BackButton from '#lib/components/BackButton.svelte';
+	import { createGridNav } from '#lib/nav/wasd.svelte.ts';
+	import { projectDetailStore, fetchProjectDetail, preloadEditData, invalidateAllProjectCaches } from '#lib/store/projectDetailCache.ts';
+	import { fetchProjects, projectsStore } from '#lib/store/projectCache.ts';
+	import type { components } from '#lib/api/index.ts';
+	import { api } from '#lib/api/index.ts';
+	import { EXIT_DURATION } from '#lib';
 
 	type ProjectResponse = components['schemas']['ProjectResponse'];
 
@@ -55,7 +55,7 @@
 			// If the caller doesn't own this project, the authed endpoints return
 			// 403. Redirect them to the public view so a shared link still works.
 			if (state.error === 'forbidden') {
-				goto(`/projects/${projectId}`, { replaceState: true });
+				goto(`/projects/${projectId}`, { replace: true });
 			}
 		});
 

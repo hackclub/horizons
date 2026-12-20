@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { api } from '$lib/api';
-	import beanSiblingsSide from '$lib/assets/onboarding/bean-siblings-side.png';
-	import HackatimeLinkButton from '$lib/components/HackatimeLinkButton.svelte';
-	import { FormField, FormTextarea, FileUpload, FormError } from '$lib/components/form';
-	import { invalidateAllProjectCaches } from '$lib/store/projectDetailCache';
+	import { api } from '#lib/api/index.ts';
+	import beanSiblingsSide from '#lib/assets/onboarding/bean-siblings-side.png';
+	import HackatimeLinkButton from '#lib/components/HackatimeLinkButton.svelte';
+	import { FormField, FormTextarea, FileUpload, FormError } from '#lib/components/form/index.ts';
+	import { invalidateAllProjectCaches } from '#lib/store/projectDetailCache.ts';
 
 	let step = $state(0);
 	let hackatimeLinked = $state(false);

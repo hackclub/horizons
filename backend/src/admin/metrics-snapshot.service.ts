@@ -2,6 +2,13 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma.service';
 import { MetricsService } from '../metrics/metrics.service';
+import { Prisma } from '../../generated/prisma/client';
+
+interface HackatimeStatsResponse {
+  data?: {
+    projects?: { name?: string; total_seconds?: number }[];
+  };
+}
 
 @Injectable()
 export class MetricsSnapshotService implements OnModuleInit {
@@ -23,13 +30,17 @@ export class MetricsSnapshotService implements OnModuleInit {
     });
 
     if (!existing) {
-      this.logger.log(`No snapshot for yesterday (${yesterday.toISOString().split('T')[0]}), running on startup...`);
+      this.logger.log(
+        `No snapshot for yesterday (${yesterday.toISOString().split('T')[0]}), running on startup...`,
+      );
       // Run in background so it doesn't block startup
-      this.snapshotDate(yesterday).catch((err) =>
+      this.snapshotDate(yesterday).catch((err: Error) =>
         this.logger.error(`Startup snapshot failed: ${err.message}`),
       );
     } else {
-      this.logger.log('Yesterday snapshot already exists, skipping startup snapshot.');
+      this.logger.log(
+        'Yesterday snapshot already exists, skipping startup snapshot.',
+      );
     }
   }
 
@@ -39,7 +50,9 @@ export class MetricsSnapshotService implements OnModuleInit {
     yesterday.setUTCDate(yesterday.getUTCDate() - 1);
     yesterday.setUTCHours(0, 0, 0, 0);
 
-    this.logger.log(`Running daily metrics snapshot for ${yesterday.toISOString().split('T')[0]}`);
+    this.logger.log(
+      `Running daily metrics snapshot for ${yesterday.toISOString().split('T')[0]}`,
+    );
     await this.snapshotDate(yesterday);
   }
 
@@ -54,18 +67,25 @@ export class MetricsSnapshotService implements OnModuleInit {
     for (const [metric, value] of Object.entries(metrics)) {
       await this.prisma.historicalMetric.upsert({
         where: { date_metric: { date: dayStart, metric } },
-        update: { value: value as any },
-        create: { date: dayStart, metric, value: value as any },
+        update: { value: value as Prisma.InputJsonValue },
+        create: {
+          date: dayStart,
+          metric,
+          value: value as Prisma.InputJsonValue,
+        },
       });
     }
 
     const count = Object.keys(metrics).length;
-    this.logger.log(`Snapshot complete for ${dayStart.toISOString().split('T')[0]}: ${count} metrics`);
+    this.logger.log(
+      `Snapshot complete for ${dayStart.toISOString().split('T')[0]}: ${count} metrics`,
+    );
     return count;
   }
 
   async backfill(startDate: Date, endDate: Date, noOverwrite = false) {
-    const results: { date: string; metricsCount: number; skipped?: boolean }[] = [];
+    const results: { date: string; metricsCount: number; skipped?: boolean }[] =
+      [];
     const current = new Date(startDate);
     current.setUTCHours(0, 0, 0, 0);
     const end = new Date(endDate);
@@ -79,7 +99,9 @@ export class MetricsSnapshotService implements OnModuleInit {
           where: { date: dayStart },
         });
         if (existing > 0) {
-          this.logger.log(`Skipping ${dayStart.toISOString().split('T')[0]}: ${existing} metrics already exist`);
+          this.logger.log(
+            `Skipping ${dayStart.toISOString().split('T')[0]}: ${existing} metrics already exist`,
+          );
           results.push({
             date: current.toISOString().split('T')[0],
             metricsCount: existing,
@@ -133,9 +155,17 @@ export class MetricsSnapshotService implements OnModuleInit {
       this.computeMedianReviewTime(dayStart, dayEnd),
       this.computeMedianFraudCheckTime(dayStart, dayEnd),
       this.prisma.user.count({ where: { createdAt: beforeEnd } }),
-      this.prisma.project.count({ where: { createdAt: beforeEnd, deletedAt: null } }),
-      this.prisma.project.aggregate({ _sum: { nowHackatimeHours: true }, where: { createdAt: beforeEnd, deletedAt: null } }),
-      this.prisma.project.aggregate({ _sum: { approvedHours: true }, where: { createdAt: beforeEnd, deletedAt: null } }),
+      this.prisma.project.count({
+        where: { createdAt: beforeEnd, deletedAt: null },
+      }),
+      this.prisma.project.aggregate({
+        _sum: { nowHackatimeHours: true },
+        where: { createdAt: beforeEnd, deletedAt: null },
+      }),
+      this.prisma.project.aggregate({
+        _sum: { approvedHours: true },
+        where: { createdAt: beforeEnd, deletedAt: null },
+      }),
       this.computeFunnel(dayEnd),
       this.metricsService.computeReviewHours(dayEnd),
       this.metricsService.computeReviewProjects(dayEnd),
@@ -181,9 +211,7 @@ export class MetricsSnapshotService implements OnModuleInit {
    * which returns single-day data. Only counts time on Hackatime projects
    * that are linked to Horizon projects (nowHackatimeProjects).
    */
-  private async computeHackatimeDaily(
-    dayStart: Date,
-  ): Promise<{
+  private async computeHackatimeDaily(dayStart: Date): Promise<{
     dau: number;
     totalHours: number;
     dauPerEvent: Array<{ slug: string; count: number }>;
@@ -214,7 +242,7 @@ export class MetricsSnapshotService implements OnModuleInit {
 
     const userProjectNames = usersWithProjects.map((user) => ({
       userId: user.userId,
-      hackatimeAccount: user.hackatimeAccount!,
+      hackatimeAccount: user.hackatimeAccount,
       timezone: user.timezone,
       allowedNames: new Set(
         user.projects.flatMap((p) => p.nowHackatimeProjects),
@@ -255,8 +283,9 @@ export class MetricsSnapshotService implements OnModuleInit {
                 signal: AbortSignal.timeout(10000),
               });
 
-              if (!response.ok) return { userId, userSeconds: 0, timezone, eventSlug };
-              const data = await response.json();
+              if (!response.ok)
+                return { userId, userSeconds: 0, timezone, eventSlug };
+              const data = (await response.json()) as HackatimeStatsResponse;
 
               // Only sum seconds for Hackatime projects linked to Horizon projects
               const projects = data?.data?.projects;
@@ -265,7 +294,9 @@ export class MetricsSnapshotService implements OnModuleInit {
                 for (const p of projects) {
                   if (p?.name && allowedNames.has(p.name)) {
                     userSeconds +=
-                      typeof p?.total_seconds === 'number' ? p.total_seconds : 0;
+                      typeof p?.total_seconds === 'number'
+                        ? p.total_seconds
+                        : 0;
                   }
                 }
               }
@@ -286,7 +317,10 @@ export class MetricsSnapshotService implements OnModuleInit {
         if (userSeconds > 0) {
           activeCount++;
           if (eventSlug) {
-            perEventCounts.set(eventSlug, (perEventCounts.get(eventSlug) ?? 0) + 1);
+            perEventCounts.set(
+              eventSlug,
+              (perEventCounts.get(eventSlug) ?? 0) + 1,
+            );
           }
         }
         totalSeconds += userSeconds;
@@ -296,7 +330,10 @@ export class MetricsSnapshotService implements OnModuleInit {
     return {
       dau: activeCount,
       totalHours: Math.round((totalSeconds / 3600) * 10) / 10,
-      dauPerEvent: Array.from(perEventCounts, ([slug, count]) => ({ slug, count })),
+      dauPerEvent: Array.from(perEventCounts, ([slug, count]) => ({
+        slug,
+        count,
+      })),
     };
   }
 
@@ -371,18 +408,25 @@ export class MetricsSnapshotService implements OnModuleInit {
         where: { createdAt: beforeEnd, hackatimeAccount: { not: null } },
       }),
       this.prisma.user.count({
-        where: { createdAt: beforeEnd, projects: { some: { deletedAt: null } } },
-      }),
-      this.prisma.user.count({
         where: {
           createdAt: beforeEnd,
-          projects: { some: { deletedAt: null, nowHackatimeProjects: { isEmpty: false } } },
+          projects: { some: { deletedAt: null } },
         },
       }),
       this.prisma.user.count({
         where: {
           createdAt: beforeEnd,
-          projects: { some: { deletedAt: null, nowHackatimeHours: { gte: 10 } } },
+          projects: {
+            some: { deletedAt: null, nowHackatimeProjects: { isEmpty: false } },
+          },
+        },
+      }),
+      this.prisma.user.count({
+        where: {
+          createdAt: beforeEnd,
+          projects: {
+            some: { deletedAt: null, nowHackatimeHours: { gte: 10 } },
+          },
         },
       }),
       this.prisma.user.count({
@@ -533,7 +577,7 @@ export class MetricsSnapshotService implements OnModuleInit {
     });
 
     return groups.map((g) => ({
-      source: g.utmSource!,
+      source: g.utmSource,
       count: g._count._all,
     }));
   }

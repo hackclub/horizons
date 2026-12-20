@@ -1,10 +1,20 @@
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma.service';
 import { resolveAttachmentUrl } from './resolve-cdn-url';
 import {
   AUDIT_ACTIONS,
   SYSTEM_ACTOR_ID,
 } from '../submission-approval/audit-actions';
+
+interface AirtableRecord {
+  id: string;
+  fields: Record<string, unknown>;
+}
+
+interface AirtableRecordsResponse {
+  records?: AirtableRecord[];
+}
 
 @Injectable()
 export class AirtableService {
@@ -334,9 +344,7 @@ export class AirtableService {
     }
   }
 
-  private async findUserRecord(
-    email: string,
-  ): Promise<{ id: string; fields: Record<string, any> } | null> {
+  private async findUserRecord(email: string): Promise<AirtableRecord | null> {
     if (!this.AIRTABLE_API_KEY || !this.YSWS_BASE_ID || !this.USERS_TABLE_ID) {
       return null;
     }
@@ -355,7 +363,7 @@ export class AirtableService {
       return null;
     }
 
-    const result = await response.json();
+    const result = (await response.json()) as AirtableRecordsResponse;
     const record = result.records?.[0];
     return record ? { id: record.id, fields: record.fields } : null;
   }
@@ -373,7 +381,7 @@ export class AirtableService {
     this.cleanExpiredPendingSyncs();
     const promise = this._syncPreAuthSignUp(email);
     this.pendingPreAuthSyncs.set(email, { promise, createdAt: Date.now() });
-    promise.finally(() => this.pendingPreAuthSyncs.delete(email));
+    void promise.finally(() => this.pendingPreAuthSyncs.delete(email));
     return promise;
   }
 
@@ -485,13 +493,13 @@ export class AirtableService {
       let recordId: string | null = null;
       const [existingRecord, stats] = await Promise.all([
         this.findUserRecord(email),
-        this.computeUserStats(userId).catch(() => null),
+        this.computeUserStats(userId).catch<null>(() => null),
       ]);
 
       if (existingRecord) {
         recordId = existingRecord.id;
 
-        const fieldsToUpdate: Record<string, any> = {};
+        const fieldsToUpdate: Record<string, unknown> = {};
         if (!existingRecord.fields[fieldName]) {
           if (
             event === 'authedWithHCA' &&
@@ -558,7 +566,7 @@ export class AirtableService {
         );
 
         if (response.ok) {
-          const result = await response.json();
+          const result = (await response.json()) as AirtableRecordsResponse;
           recordId = result.records?.[0]?.id ?? null;
         }
       }
@@ -647,12 +655,9 @@ export class AirtableService {
         chunk.map(async (u) => {
           try {
             const stats = await this.computeUserStats(u.userId);
-            return { id: u.airtableRecId!, fields: this.statsToFields(stats) };
+            return { id: u.airtableRecId, fields: this.statsToFields(stats) };
           } catch (err) {
-            console.error(
-              `Error computing stats for user ${u.userId}:`,
-              err,
-            );
+            console.error(`Error computing stats for user ${u.userId}:`, err);
             return null;
           }
         }),
@@ -815,7 +820,7 @@ export class AirtableService {
         data.project.screenshotUrl,
       );
 
-      const fields: any = {
+      const fields: Record<string, unknown> = {
         'First Name': data.user.firstName,
         'Last Name': data.user.lastName,
         Email: data.user.email,
@@ -860,7 +865,8 @@ export class AirtableService {
       }
 
       if (data.project.adminProjectLink) {
-        fields[AirtableService.ADMIN_LINK_FIELD] = data.project.adminProjectLink;
+        fields[AirtableService.ADMIN_LINK_FIELD] =
+          data.project.adminProjectLink;
       }
 
       if (!this.AIRTABLE_API_KEY) {
@@ -892,7 +898,7 @@ export class AirtableService {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = (await response.json()) as unknown;
         console.error('Airtable API error:', errorData);
         throw new HttpException(
           'Failed to create Approved Projects record',
@@ -900,7 +906,7 @@ export class AirtableService {
         );
       }
 
-      const result = await response.json();
+      const result = (await response.json()) as AirtableRecordsResponse;
       return { recordId: result.records[0].id };
     } catch (error) {
       console.error('Error creating Approved Projects record:', error);
@@ -936,7 +942,7 @@ export class AirtableService {
     }
 
     try {
-      const fields: any = {};
+      const fields: Record<string, unknown> = {};
 
       if (data.playableUrl !== undefined) {
         fields['Playable URL'] = data.playableUrl;
@@ -962,7 +968,7 @@ export class AirtableService {
             const pathParts = url.pathname.split('/').filter(Boolean);
             if (pathParts.length === 0) return '';
             return pathParts[0];
-          } catch (error) {
+          } catch {
             return '';
           }
         };
@@ -1028,7 +1034,7 @@ export class AirtableService {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = (await response.json()) as unknown;
         console.error('Airtable update error:', errorData);
         throw new HttpException(
           'Failed to update Approved Projects record',
@@ -1189,7 +1195,10 @@ export class AirtableService {
         submission.airtableRecId,
       );
     } catch (err) {
-      console.error('Pre-edit Airtable justification reconcile read failed:', err);
+      console.error(
+        'Pre-edit Airtable justification reconcile read failed:',
+        err,
+      );
       return;
     }
     if (airtableValue === null) return;
@@ -1253,7 +1262,7 @@ export class AirtableService {
             to: params.to,
             airtableRecId: params.airtableRecId,
             trigger: params.trigger,
-          } as any,
+          } satisfies Prisma.InputJsonObject,
         },
       });
     });
@@ -1300,7 +1309,7 @@ export class AirtableService {
       }
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
+        const errorData = (await response.json().catch(() => null)) as unknown;
         console.error('Airtable delete error:', errorData);
         throw new HttpException(
           'Failed to delete Approved Projects record',
@@ -1453,7 +1462,7 @@ export class AirtableService {
       );
       return;
     }
-    const result = await response.json();
+    const result = (await response.json()) as AirtableRecordsResponse;
     // updateMany, not update: the row may be cascade-deleted mid-flight, and
     // the null-guard keeps us from clobbering a concurrent sweep's write.
     await this.prisma.transaction.updateMany({
@@ -1506,7 +1515,7 @@ export class AirtableService {
           },
         );
         if (response.ok) {
-          const result = await response.json();
+          const result = (await response.json()) as AirtableRecordsResponse;
           // Airtable returns records in request order — map ids back by index.
           for (let j = 0; j < chunk.length; j++) {
             await this.prisma.transaction.updateMany({

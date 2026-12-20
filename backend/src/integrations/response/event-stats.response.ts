@@ -5,13 +5,19 @@ export class EventStatsEventInfo {
   @ApiProperty() slug: string;
   @ApiProperty() title: string;
   @ApiProperty({ nullable: true, type: String }) description: string | null;
-  @ApiProperty({ nullable: true, type: String, description: 'Event thumbnail / cover image' })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Event thumbnail / cover image',
+  })
   imageUrl: string | null;
   @ApiProperty({ nullable: true, type: String }) location: string | null;
   @ApiProperty({ nullable: true, type: String }) country: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) startDate: Date;
   @ApiProperty({ type: String, format: 'date-time' }) endDate: Date;
-  @ApiProperty({ description: 'Approved-hours goal users must meet for this sub-event' })
+  @ApiProperty({
+    description: 'Approved-hours goal users must meet for this sub-event',
+  })
   hourCost: number;
   @ApiProperty({ nullable: true, type: Number }) ticketThreshold: number | null;
   @ApiProperty({ nullable: true, type: Number }) ticketCost: number | null;
@@ -52,17 +58,24 @@ export class EventHourTotals {
 
 export class QualificationFunnel {
   @ApiProperty({ description: 'Anyone pinned to this event' }) signedUp: number;
-  @ApiProperty({ description: 'Pinned users with ≥1h of approved work' }) engaged: number;
-  @ApiProperty({ description: 'Pinned users with ≥15h of approved work (RSVP threshold)' })
+  @ApiProperty({ description: 'Pinned users with ≥1h of approved work' })
+  engaged: number;
+  @ApiProperty({
+    description: 'Pinned users with ≥15h of approved work (RSVP threshold)',
+  })
   rsvped: number;
-  @ApiProperty({ description: 'Pinned users with ≥30h of approved work (qualified)' })
+  @ApiProperty({
+    description: 'Pinned users with ≥30h of approved work (qualified)',
+  })
   qualified: number;
 }
 
 export class EventStatsResponse {
   @ApiProperty({ type: EventStatsEventInfo }) event: EventStatsEventInfo;
 
-  @ApiProperty({ description: 'Total users currently pinned to this sub-event' })
+  @ApiProperty({
+    description: 'Total users currently pinned to this sub-event',
+  })
   pinnedCount: number;
 
   @ApiProperty({ description: 'Pinned users whose approved hours ≥ hourCost' })
@@ -90,6 +103,8 @@ export class EventStatsResponse {
   })
   qualification: QualificationFunnel;
 
-  @ApiProperty({ description: 'ISO timestamp when this response was generated' })
+  @ApiProperty({
+    description: 'ISO timestamp when this response was generated',
+  })
   generatedAt: string;
 }

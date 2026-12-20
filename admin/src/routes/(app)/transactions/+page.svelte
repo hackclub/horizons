@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { User, Package } from 'lucide-svelte';
-	import { Button, TextField, Tab, Card, Select } from '$lib/components';
-	import { api } from '$lib/api';
+	import { User, Package } from '@lucide/svelte';
+	import { Button, TextField, Tab, Card, Select } from '#lib/components/index.ts';
+	import { api } from '#lib/api/index.ts';
 
 	type Kind = 'ShopItem' | 'EventTicket' | 'AdminAdjustment';
 
@@ -170,7 +170,9 @@
 	// Navigating here with a new ?q= while already on this page (e.g. the
 	// command palette) reuses the component, so onMount never re-seeds the
 	// box. The ledger is filtered client-side, so updating `search` is enough.
-	afterNavigate(() => {
+	afterNavigate(({ shallow, type }) => {
+		if (shallow && type === 'goto') return;
+
 		const q = page.url.searchParams.get('q');
 		if (q !== null && q !== search) search = q;
 	});
@@ -612,7 +614,11 @@
 		{#if actionError}
 			<div class="flex items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-200">
 				<span>{actionError}</span>
-				<button class="text-xs underline" onclick={() => (actionError = null)}>Dismiss</button>
+
+				<button
+					class="text-xs underline"
+					onclick={() => actionError = null}
+				>Dismiss</button>
 			</div>
 		{/if}
 
@@ -622,9 +628,14 @@
 					<div class="space-y-1">
 						<label
 							class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary"
-							for="ledger-item">Item</label
+							for="ledger-item"
+						>Item</label>
+
+						<Select
+							id="ledger-item"
+							bind:value={itemFilter}
+							class="w-full"
 						>
-						<Select id="ledger-item" bind:value={itemFilter} class="w-full">
 							<option value="all">All items</option>
 							{#each itemOptions as opt (opt.itemId)}
 								<option value={opt.itemId}>{opt.name}</option>
@@ -660,8 +671,10 @@
 							<div class="flex items-center rounded-md border border-ds-border bg-ds-surface2 p-0.5 shrink-0 select-none">
 								<button
 									type="button"
-									class="p-1 rounded transition-colors cursor-pointer {flatSearchScope === 'user' ? 'bg-ds-surface border border-ds-border/40 text-ds-text' : 'border border-transparent text-ds-text-placeholder hover:text-ds-text'}"
-									onclick={() => (flatSearchScope = 'user')}
+									class="p-1 rounded transition-colors cursor-pointer {flatSearchScope === 'user'
+										? 'bg-ds-surface border border-ds-border/40 text-ds-text'
+										: 'border border-transparent text-ds-text-placeholder hover:text-ds-text'}"
+									onclick={() => flatSearchScope = 'user'}
 									title="Search by user (email, name, Slack ID)"
 									aria-label="Search by user"
 									aria-pressed={flatSearchScope === 'user'}
@@ -670,8 +683,10 @@
 								</button>
 								<button
 									type="button"
-									class="p-1 rounded transition-colors cursor-pointer {flatSearchScope === 'item' ? 'bg-ds-surface border border-ds-border/40 text-ds-text' : 'border border-transparent text-ds-text-placeholder hover:text-ds-text'}"
-									onclick={() => (flatSearchScope = 'item')}
+									class="p-1 rounded transition-colors cursor-pointer {flatSearchScope === 'item'
+										? 'bg-ds-surface border border-ds-border/40 text-ds-text'
+										: 'border border-transparent text-ds-text-placeholder hover:text-ds-text'}"
+									onclick={() => flatSearchScope = 'item'}
 									title="Search by item (description, item name, event)"
 									aria-label="Search by item"
 									aria-pressed={flatSearchScope === 'item'}
@@ -717,7 +732,7 @@
 			<tr class="border-b border-ds-border/60 hover:bg-ds-surface2/30">
 				<td class="px-3 py-2 font-mono text-xs text-ds-text-secondary">
 					<a
-						href="{base}/transactions/{e.transactionId}"
+						href="{resolve('')}/transactions/{e.transactionId}"
 						class="hover:text-ds-text hover:underline"
 						title="Open transaction detail"
 					>#{e.transactionId}</a>

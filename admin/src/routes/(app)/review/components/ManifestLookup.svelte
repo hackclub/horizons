@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { components } from '$lib/api';
+	import type { components } from '#lib/api/index.ts';
 
 	type Lookup = components['schemas']['ManifestLookupResponse'];
 

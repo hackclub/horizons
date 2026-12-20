@@ -1,11 +1,11 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { base } from '$app/paths';
-    import { page } from '$app/stores';
-    import { api, type components } from '$lib/api';
-    import { Play, Snowflake, LoaderCircle, ListFilter } from 'lucide-svelte';
-    import { Button, TextField, Card, Checkbox, Select, FilterTag } from '$lib/components';
-    import { normalizeSearchQuery } from '$lib/search';
+    import { resolve } from '$app/paths';
+    import { page } from '$app/state';
+    import { api, type components } from '#lib/api/index.ts';
+    import { Play, Snowflake, LoaderCircle, ListFilter } from '@lucide/svelte';
+    import { Button, TextField, Card, Checkbox, Select, FilterTag } from '#lib/components/index.ts';
+    import { normalizeSearchQuery } from '#lib/search.ts';
 
     type AdminProject = components['schemas']['AdminProjectListItemResponse'];
     type AdminProjectUser = AdminProject['user'];
@@ -13,15 +13,15 @@
     type PriorityUserResponse = components['schemas']['PriorityUserResponse'];
     type PriorityQueueEntry = components['schemas']['PriorityQueueEntryResponse'];
 
-    type SortField =
-        | 'shippedAt'
-        | 'createdAt'
-        | 'projectTitle'
-        | 'userName'
-        | 'approvalStatus'
-        | 'nowHackatimeHours'
-        | 'approvedHours'
-        | 'manifestDoubleDip';
+    type SortField = 
+        'shippedAt' |
+        'createdAt' |
+        'projectTitle' |
+        'userName' |
+        'approvalStatus' |
+        'nowHackatimeHours' |
+        'approvedHours' |
+        'manifestDoubleDip';
     type SortDirection = 'asc' | 'desc';
 
     const projectTypes = [
@@ -49,16 +49,16 @@
     // re-renders the whole project list, so doing it per keystroke makes the
     // input feel frozen on large datasets.
     let appliedSearch = $state('');
-    type SearchField =
-        | 'all'
-        | 'title'
-        | 'user'
-        | 'slack'
-        | 'description'
-        | 'repo'
-        | 'playable'
-        | 'id'
-        | 'airtable';
+    type SearchField = 
+        'all' |
+        'title' |
+        'user' |
+        'slack' |
+        'description' |
+        'repo' |
+        'playable' |
+        'id' |
+        'airtable';
     let searchField = $state<SearchField>('all');
     // No filters applied by default — admins see the full list until they opt in.
     let selectedStatuses = $state<Set<string>>(new Set());
@@ -253,7 +253,7 @@
     $effect(() => {
         const q = searchQuery;
         if (q === appliedSearch) return;
-        const timer = setTimeout(() => (appliedSearch = q), 200);
+        const timer = setTimeout(() => appliedSearch = q, 200);
         return () => clearTimeout(timer);
     });
 
@@ -264,24 +264,24 @@
     const searchHaystacks = $derived(
         new Map(
             projects.map((p) => {
-                const fields = {
-                    title: p.projectTitle.toLowerCase(),
-                    user: `${fullName(p.user)}\n${p.user.email}`.toLowerCase(),
-                    slack: (p.user.slackUserId ?? '').toLowerCase(),
-                    description: (p.description ?? '').toLowerCase(),
-                    repo: (p.repoUrl ?? '').toLowerCase(),
-                    playable: (p.playableUrl ?? '').toLowerCase(),
-                    // Bare number, "#123" form, and the Joe project id, so a
-                    // pasted Joe link (normalized to its id) resolves too.
-                    id: `${p.projectId}\n#${p.projectId}\n${(p.joeProjectId ?? '').toLowerCase()}`,
-                    // Airtable record ids across all submissions (rec…), so a
-                    // record pasted from Airtable resolves to its project.
+        const fields = {
+            title: p.projectTitle.toLowerCase(),
+            user: `${fullName(p.user)}\n${p.user.email}`.toLowerCase(),
+            slack: (p.user.slackUserId ?? '').toLowerCase(),
+            description: (p.description ?? '').toLowerCase(),
+            repo: (p.repoUrl ?? '').toLowerCase(),
+            playable: (p.playableUrl ?? '').toLowerCase(),
+            // Bare number, "#123" form, and the Joe project id, so a
+            // pasted Joe link (normalized to its id) resolves too.
+            id: `${p.projectId}\n#${p.projectId}\n${(p.joeProjectId ?? '').toLowerCase()}`,
+            // Airtable record ids across all submissions (rec…), so a
+            // record pasted from Airtable resolves to its project.
                     airtable: (p.airtableRecIds ?? []).join('\n').toLowerCase(),
-                };
-                return [
-                    p.projectId,
+        };
+        return [
+            p.projectId,
                     { ...fields, all: Object.values(fields).join('\n') },
-                ] as const;
+        ] as const;
             }),
         ),
     );
@@ -289,10 +289,8 @@
     function matchesSearch(project: AdminProject, query: string): boolean {
         const q = normalizeSearchQuery(query);
         if (!q) return true;
-        return (
-            searchHaystacks.get(project.projectId)?.[searchField].includes(q) ??
-            false
-        );
+
+        return searchHaystacks.get(project.projectId)?.[searchField].includes(q) ?? false;
     }
 
     // Split text into segments around the active search query so the template
@@ -497,7 +495,7 @@
         // Deep-link support: ?q= seeds the search box and ?field= the scope
         // (e.g. the users page links here with field=user&q=<email>). Applied
         // immediately — skipping the debounce — so the list opens pre-filtered.
-        const params = $page.url.searchParams;
+        const params = page.url.searchParams;
         const q = params.get('q');
         const field = params.get('field');
         if (q) {
@@ -606,7 +604,7 @@
                 <Button
                     variant="default"
                     class="shrink-0 gap-1.5 px-2.5"
-                    onclick={() => (filtersOpen = !filtersOpen)}
+                    onclick={() => filtersOpen = !filtersOpen}
                     title="Filters"
                     aria-label="Toggle filters"
                     aria-expanded={filtersOpen}
@@ -628,163 +626,174 @@
             </div>
 
             {#if filtersOpen}
-            <Card class="p-6 space-y-6 backdrop-blur">
-                <div>
-                    <div class="block text-sm font-medium text-ds-text-secondary mb-2">Search in</div>
-                    <Select class="w-52" bind:value={searchField}>
-                        <option value="all">All fields</option>
-                        <option value="title">Title</option>
-                        <option value="user">User (name/email)</option>
-                        <option value="slack">Slack ID</option>
-                        <option value="description">Description</option>
-                        <option value="repo">Code URL</option>
-                        <option value="playable">Playable URL</option>
-                        <option value="id">Project ID</option>
-                        <option value="airtable">Airtable ID</option>
-                    </Select>
-                </div>
-
-                <div class="grid gap-4 md:grid-cols-3">
+                <Card class="p-6 space-y-6 backdrop-blur">
                     <div>
+                    <div class="block text-sm font-medium text-ds-text-secondary mb-2">Search in</div>
+                        <Select class="w-52" bind:value={searchField}>
+                            <option value="all">All fields</option>
+                            <option value="title">Title</option>
+                            <option value="user">User (name/email)</option>
+                            <option value="slack">Slack ID</option>
+                            <option value="description">Description</option>
+                            <option value="repo">Code URL</option>
+                            <option value="playable">Playable URL</option>
+                            <option value="id">Project ID</option>
+                            <option value="airtable">Airtable ID</option>
+                        </Select>
+                    </div>
+
+                    <div class="grid gap-4 md:grid-cols-3">
+                        <div>
                         <div class="block text-sm font-medium text-ds-text-secondary mb-2">Priority Filter</div>
-                        <div class="flex flex-wrap gap-2">
-                            <FilterTag
-                                active={priorityFilterEnabled}
-                                class={priorityFilterEnabled ? 'bg-yellow-600! border-yellow-400! text-black!' : ''}
-                                onclick={togglePriorityFilter}
-                            >
-                                {priorityUsersLoading ? 'Loading...' : 'Priority (50+ hrs)'}
+                            <div class="flex flex-wrap gap-2">
+                                <FilterTag
+                                    active={priorityFilterEnabled}
+                                    class={priorityFilterEnabled ? 'bg-yellow-600! border-yellow-400! text-black!' : ''}
+                                    onclick={togglePriorityFilter}
+                                >
+                                    {priorityUsersLoading ? 'Loading...' : 'Priority (50+ hrs)'}
                                 {#if priorityFilterEnabled}<span class="ml-1">✓</span>{/if}
-                            </FilterTag>
-                            {#if priorityFilterEnabled && priorityUsersLoaded}
+                                </FilterTag>
+                                {#if priorityFilterEnabled && priorityUsersLoaded}
                                 <span class="px-2 py-1.5 text-xs text-ds-text-secondary self-center">
                                     ({priorityUsers.length} users)
                                 </span>
-                            {/if}
-                            <FilterTag
-                                active={priorityQueueFilterEnabled}
-                                class={priorityQueueFilterEnabled ? 'bg-amber-600! border-amber-400! text-black!' : ''}
-                                onclick={() => (priorityQueueFilterEnabled = !priorityQueueFilterEnabled)}
-                            >
-                                {priorityQueueLoading
-                                    ? 'Loading queue...'
-                                    : `Priority Queue (${priorityQueue.size})`}
-                                {#if priorityQueueFilterEnabled}<span class="ml-1">✓</span>{/if}
-                            </FilterTag>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="block text-sm font-medium text-ds-text-secondary mb-2">Submission Count</div>
-                        <div class="flex flex-wrap gap-2">
-                            <FilterTag active={submissionCountFilter === 'all'} onclick={() => (submissionCountFilter = 'all')}>All</FilterTag>
-                            <FilterTag active={submissionCountFilter === 'single'} onclick={() => (submissionCountFilter = 'single')}>Single</FilterTag>
-                            <FilterTag active={submissionCountFilter === 'multiple'} onclick={() => (submissionCountFilter = 'multiple')}>Multiple</FilterTag>
-                        </div>
-                        <div class="mt-3 flex flex-wrap gap-2">
-                            <FilterTag
-                                active={doubleDipFilterEnabled}
-                                class={doubleDipFilterEnabled ? 'bg-purple-600! border-purple-400! text-white!' : ''}
-                                onclick={() => (doubleDipFilterEnabled = !doubleDipFilterEnabled)}
-                            >
-                                {manifestSummaryLoading
-                                    ? 'Loading double-dip...'
-                                    : `Double-dipped only (${manifestSummary.size})`}
-                                {#if doubleDipFilterEnabled}<span class="ml-1">✓</span>{/if}
-                            </FilterTag>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="block text-sm font-medium text-ds-text-secondary mb-2">Status (latest submission)</div>
-                        <div class="flex flex-wrap gap-2">
-                            {#each statusOptions as status}
+                                {/if}
                                 <FilterTag
-                                    active={selectedStatuses.has(status)}
-                                    class={selectedStatuses.has(status)
-                                        ? status === 'pending'
-                                            ? 'bg-yellow-600! border-yellow-400! text-black!'
-                                            : status === 'approved'
-                                              ? 'bg-green-600! border-green-400! text-black!'
-                                              : 'bg-red-600! border-red-400! text-black!'
-                                        : ''}
-                                    onclick={() => toggleStatus(status)}
+                                    active={priorityQueueFilterEnabled}
+                                    class={priorityQueueFilterEnabled ? 'bg-amber-600! border-amber-400! text-black!' : ''}
+                                    onclick={() => priorityQueueFilterEnabled = !priorityQueueFilterEnabled}
                                 >
-                                    {status.charAt(0).toUpperCase() + status.slice(1)}
-                                    {#if selectedStatuses.has(status)}<span class="ml-1">✓</span>{/if}
+                                    {priorityQueueLoading
+                                        ? 'Loading queue...'
+                                        : `Priority Queue (${priorityQueue.size})`}
+                                {#if priorityQueueFilterEnabled}<span class="ml-1">✓</span>{/if}
                                 </FilterTag>
-                            {/each}
-                            {#if selectedStatuses.size > 0}
-                                <FilterTag onclick={() => (selectedStatuses = new Set())}>Clear</FilterTag>
-                            {/if}
+                            </div>
+                        </div>
+
+                        <div>
+                        <div class="block text-sm font-medium text-ds-text-secondary mb-2">Submission Count</div>
+                            <div class="flex flex-wrap gap-2">
+                                <FilterTag
+                                    active={submissionCountFilter === 'all'}
+                                    onclick={() => submissionCountFilter = 'all'}
+                                >All</FilterTag>
+
+                                <FilterTag
+                                    active={submissionCountFilter === 'single'}
+                                    onclick={() => submissionCountFilter = 'single'}
+                                >Single</FilterTag>
+
+                                <FilterTag
+                                    active={submissionCountFilter === 'multiple'}
+                                    onclick={() => submissionCountFilter = 'multiple'}
+                                >Multiple</FilterTag>
+                            </div>
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                <FilterTag
+                                    active={doubleDipFilterEnabled}
+                                    class={doubleDipFilterEnabled ? 'bg-purple-600! border-purple-400! text-white!' : ''}
+                                    onclick={() => doubleDipFilterEnabled = !doubleDipFilterEnabled}
+                                >
+                                    {manifestSummaryLoading
+                                        ? 'Loading double-dip...'
+                                        : `Double-dipped only (${manifestSummary.size})`}
+                                {#if doubleDipFilterEnabled}<span class="ml-1">✓</span>{/if}
+                                </FilterTag>
+                            </div>
+                        </div>
+
+                        <div>
+                        <div class="block text-sm font-medium text-ds-text-secondary mb-2">Status (latest submission)</div>
+                            <div class="flex flex-wrap gap-2">
+                                {#each statusOptions as status}
+                                    <FilterTag
+                                        active={selectedStatuses.has(status)}
+                                        class={selectedStatuses.has(status)
+                                            ? status === 'pending'
+                                                ? 'bg-yellow-600! border-yellow-400! text-black!'
+                                                : status === 'approved'
+                                                    ? 'bg-green-600! border-green-400! text-black!'
+                                                    : 'bg-red-600! border-red-400! text-black!'
+                                            : ''}
+                                        onclick={() => toggleStatus(status)}
+                                    >
+                                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                                    {#if selectedStatuses.has(status)}<span class="ml-1">✓</span>{/if}
+                                    </FilterTag>
+                                {/each}
+                                {#if selectedStatuses.size > 0}
+                                    <FilterTag onclick={() => selectedStatuses = new Set()}>Clear</FilterTag>
+                                {/if}
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="grid gap-4 md:grid-cols-3">
-                    <div>
+                    <div class="grid gap-4 md:grid-cols-3">
+                        <div>
                         <div class="block text-sm font-medium text-ds-text-secondary mb-2">Project Type</div>
                         <div class="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
-                            {#each projectTypes as type}
-                                <FilterTag
-                                    active={selectedProjectTypes.has(type)}
-                                    onclick={() => toggleProjectType(type)}
-                                >
-                                    {formatProjectType(type)}
+                                {#each projectTypes as type}
+                                    <FilterTag
+                                        active={selectedProjectTypes.has(type)}
+                                        onclick={() => toggleProjectType(type)}
+                                    >
+                                        {formatProjectType(type)}
                                     {#if selectedProjectTypes.has(type)}<span class="ml-1">✓</span>{/if}
-                                </FilterTag>
-                            {/each}
-                            {#if selectedProjectTypes.size > 0}
-                                <FilterTag onclick={() => (selectedProjectTypes = new Set())}>Clear</FilterTag>
-                            {/if}
+                                    </FilterTag>
+                                {/each}
+                                {#if selectedProjectTypes.size > 0}
+                                    <FilterTag onclick={() => selectedProjectTypes = new Set()}>Clear</FilterTag>
+                                {/if}
+                            </div>
                         </div>
-                    </div>
 
-                    <div>
+                        <div>
                         <div class="block text-sm font-medium text-ds-text-secondary mb-2">Fraud / Sus / Deleted</div>
-                        <div class="flex flex-col gap-2">
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <Checkbox bind:checked={showFraudProjects} />
-                                <span class="text-sm text-ds-text-secondary">Show fraud</span>
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <Checkbox bind:checked={showSusProjects} />
-                                <span class="text-sm text-ds-text-secondary">Show sus</span>
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <Checkbox bind:checked={showDeletedProjects} />
-                                <span class="text-sm text-ds-text-secondary">Show deleted (always shown when searching)</span>
-                            </label>
+                            <div class="flex flex-col gap-2">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <Checkbox bind:checked={showFraudProjects} />
+                                    <span class="text-sm text-ds-text-secondary">Show fraud</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <Checkbox bind:checked={showSusProjects} />
+                                    <span class="text-sm text-ds-text-secondary">Show sus</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <Checkbox bind:checked={showDeletedProjects} />
+                                    <span class="text-sm text-ds-text-secondary">Show deleted (always shown when searching)</span>
+                                </label>
+                            </div>
                         </div>
-                    </div>
 
-                    <div>
+                        <div>
                         <div class="block text-sm font-medium text-ds-text-secondary mb-2">Sort By</div>
-                        <div class="flex gap-2">
-                            <Select class="flex-1" bind:value={sortField}>
-                                <option value="shippedAt">Date Shipped</option>
-                                <option value="createdAt">Date Created</option>
-                                <option value="projectTitle">Project Title</option>
-                                <option value="userName">User Name</option>
-                                <option value="approvalStatus">Status</option>
-                                <option value="nowHackatimeHours">Hackatime Hours</option>
-                                <option value="approvedHours">Approved Hours</option>
+                            <div class="flex gap-2">
+                                <Select class="flex-1" bind:value={sortField}>
+                                    <option value="shippedAt">Date Shipped</option>
+                                    <option value="createdAt">Date Created</option>
+                                    <option value="projectTitle">Project Title</option>
+                                    <option value="userName">User Name</option>
+                                    <option value="approvalStatus">Status</option>
+                                    <option value="nowHackatimeHours">Hackatime Hours</option>
+                                    <option value="approvedHours">Approved Hours</option>
                                 <option value="manifestDoubleDip" disabled={!manifestEnabled}>
-                                    Manifest double-dip{!manifestEnabled ? ' (disabled)' : ''}
-                                </option>
-                            </Select>
-                            <Button
-                                variant="default"
-                                onclick={() => (sortDirection = sortDirection === 'asc' ? 'desc' : 'asc')}
-                                title={sortDirection === 'asc' ? 'Sort ascending' : 'Sort descending'}
+                                        Manifest double-dip{!manifestEnabled ? ' (disabled)' : ''}
+                                    </option>
+                                </Select>
+                                <Button
+                                    variant="default"
+                                    onclick={() => sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'}
+                                    title={sortDirection === 'asc' ? 'Sort ascending' : 'Sort descending'}
                             >
                                 {sortDirection === 'asc' ? '↑' : '↓'}
                             </Button>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-            </Card>
+                </Card>
             {/if}
 
             {#if projectsLoading || !projectsLoaded}
@@ -797,7 +806,7 @@
                         {@const status = projectStatus(project)}
                         {@const latest = latestSubmission(project)}
                         <a
-                            href="{base}/projects/{project.projectId}"
+                            href="{resolve('')}/projects/{project.projectId}"
                             class="block rounded-lg border border-ds-border bg-ds-surface2 p-4 shadow-[var(--color-ds-shadow)] hover:border-ds-text-secondary hover:bg-ds-surface-deselected transition-colors space-y-3 cursor-pointer outline-none focus-visible:border-ds-text-secondary"
                         >
                             <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
@@ -825,11 +834,21 @@
                                     {#if project.user.isSus}
                                         <span class="rounded-full border border-yellow-500 bg-yellow-600/20 text-yellow-700 dark:text-yellow-300 px-3 py-1 text-xs font-bold uppercase tracking-wide">Sus</span>
                                     {/if}
-                                    <span class={`rounded-full border px-3 py-1 ${statusBadgeClass(status)}`}>
-                                        {status.toUpperCase()}
+
+                                    <span
+                                        class={`rounded-full border px-3 py-1 ${statusBadgeClass(status)}`}
+                                    >{status.toUpperCase()}</span>
+
+                                    <span
+                                        class="rounded-full border border-ds-border px-3 py-1"
+                                    >{formatProjectType(project.projectType)}</span>
+
+                                    <span
+                                        class="rounded-full border border-ds-border px-3 py-1"
+                                    >
+                                        Hackatime: {formatHours(project.nowHackatimeHours)}
                                     </span>
-                                    <span class="rounded-full border border-ds-border px-3 py-1">{formatProjectType(project.projectType)}</span>
-                                    <span class="rounded-full border border-ds-border px-3 py-1">Hackatime: {formatHours(project.nowHackatimeHours)}</span>
+
                                     {#if project.isLocked}
                                         <span class="rounded-full border border-ds-border px-3 py-1">Locked</span>
                                     {/if}

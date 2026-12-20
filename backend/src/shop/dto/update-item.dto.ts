@@ -9,7 +9,6 @@ import {
   Min,
 } from 'class-validator';
 
-
 export class UpdateItemDto {
   @ApiPropertyOptional({ type: Number, minimum: 1 })
   @IsInt()

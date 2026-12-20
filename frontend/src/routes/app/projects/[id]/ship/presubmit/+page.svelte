@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import heroPlaceholder from '$lib/assets/projects/hero-placeholder.png';
-	import { api } from '$lib/api';
-	import TurbulentImage from '$lib/components/TurbulentImage.svelte';
-	import { FormSubmitButton } from '$lib/components/form';
-	import BackButton from '$lib/components/BackButton.svelte';
+	import heroPlaceholder from '#lib/assets/projects/hero-placeholder.png';
+	import { api } from '#lib/api/index.ts';
+	import TurbulentImage from '#lib/components/TurbulentImage.svelte';
+	import { FormSubmitButton } from '#lib/components/form/index.ts';
+	import BackButton from '#lib/components/BackButton.svelte';
 
-	const projectId = $derived($page.params.id);
+	const projectId = $derived(page.params.id);
 
 	let loading = $state(true);
 	let screenshotUrl = $state<string | null>(null);
@@ -57,7 +57,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window onkeydown={handleKeydown}></svelte:window>
 
 <div class="relative size-full">
 	{#if loading}
@@ -95,8 +95,19 @@
 								<input type="checkbox" class="hidden" bind:checked={checked[i]} />
 								<div class="size-4 border rounded-[4px] shrink-0 flex items-center justify-center {checked[i] ? 'bg-[#b91c1c] border-[#f3e8d8]' : 'border-[#b91c1c]'}">
 									{#if checked[i]}
-										<svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-											<path d="M1 4L3.5 6.5L9 1" stroke="#f3e8d8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+										<svg
+											width="10"
+											height="8"
+											viewBox="0 0 10 8"
+											fill="none"
+										>
+											<path
+												d="M1 4L3.5 6.5L9 1"
+												stroke="#f3e8d8"
+												stroke-width="1.5"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											></path>
 										</svg>
 									{/if}
 								</div>
@@ -107,8 +118,19 @@
 								<input type="checkbox" class="hidden" bind:checked={checked[i]} />
 								<div class="size-4 border border-black rounded-[4px] shrink-0 flex items-center justify-center {checked[i] ? 'bg-[#ffa936]' : ''}">
 									{#if checked[i]}
-										<svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-											<path d="M1 4L3.5 6.5L9 1" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+										<svg
+											width="10"
+											height="8"
+											viewBox="0 0 10 8"
+											fill="none"
+										>
+											<path
+												d="M1 4L3.5 6.5L9 1"
+												stroke="black"
+												stroke-width="1.5"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											></path>
 										</svg>
 									{/if}
 								</div>

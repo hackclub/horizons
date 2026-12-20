@@ -130,7 +130,10 @@ export class BalanceService {
         };
 
         const ids: number[] = [];
-        let last = null;
+        let last: Prisma.TransactionGetPayload<{
+          omit: { airtableRecId: true };
+          include: { item: true; variant: true };
+        }> = null;
         for (let i = 0; i < quantity; i++) {
           last = await tx.transaction.create({
             data,
@@ -142,7 +145,7 @@ export class BalanceService {
           });
           ids.push(last.transactionId);
         }
-        return { lastTxn: last!, createdIds: ids };
+        return { lastTxn: last, createdIds: ids };
       },
     );
 
@@ -206,7 +209,9 @@ export class BalanceService {
         );
       }
 
-      const verificationData = await verificationResponse.json();
+      const verificationData = (await verificationResponse.json()) as {
+        result?: string;
+      };
 
       if (verificationData.result !== 'verified_eligible') {
         debugLog(

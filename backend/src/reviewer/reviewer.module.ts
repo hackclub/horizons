@@ -22,11 +22,7 @@ import { BalanceModule } from '../balance/balance.module';
     BalanceModule,
   ],
   controllers: [ReviewerController],
-  providers: [
-    ReviewerService,
-    ReviewerLeaderboardCronService,
-    PrismaService,
-  ],
+  providers: [ReviewerService, ReviewerLeaderboardCronService, PrismaService],
   exports: [ReviewerLeaderboardCronService],
 })
 export class ReviewerModule {}

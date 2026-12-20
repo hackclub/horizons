@@ -1,20 +1,20 @@
 <script lang="ts">
 	import { page } from "$app/state";
-	import BG from "$lib/components/BG.svelte";
-	import AppNav from "$lib/components/AppNav.svelte";
-	import Announcements from "$lib/components/announcements/Announcements.svelte";
-	import Settings from "$lib/components/settings/Settings.svelte";
-	import { highPerf, reduceAnimations, renderMode, ultraPerf } from "$lib/store/settingsCache";
-	import MusicPlayer from "$lib/components/music/MusicPlayer.svelte";
-	import type { InputPromptType } from "$lib/input";
-	import BobaText from "$lib/components/BobaText.svelte";
-	import SlideOut from "$lib/components/anim/SlideOut.svelte";
+	import BG from "#lib/components/BG.svelte";
+	import AppNav from "#lib/components/AppNav.svelte";
+	import Announcements from "#lib/components/announcements/Announcements.svelte";
+	import Settings from "#lib/components/settings/Settings.svelte";
+	import { highPerf, reduceAnimations, renderMode, ultraPerf } from "#lib/store/settingsCache.ts";
+	import MusicPlayer from "#lib/components/music/MusicPlayer.svelte";
+	import type { InputPromptType } from "#lib/input.ts";
+	import BobaText from "#lib/components/BobaText.svelte";
+	import SlideOut from "#lib/components/anim/SlideOut.svelte";
 	import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
 	import { fade } from "svelte/transition";
-	import { preloadProjects } from "$lib/store/projectCache";
-	import { requireAuth } from "$lib/auth";
-	import { api } from "$lib/api";
-	import { env } from "$env/dynamic/public";
+	import { preloadProjects } from "#lib/store/projectCache.ts";
+	import { requireAuth } from "#lib/auth.ts";
+	import { api } from "#lib/api/index.ts";
+	import { PUBLIC_ENABLE_ONBOARDING } from '$app/env/public';
 	import { onMount } from "svelte";
 
 	let authed = $state(false);
@@ -29,17 +29,18 @@
 	];
 	let loadingMessage = $state("");
 
-	beforeNavigate(() => {
-		navTimeout = setTimeout(() => {
-			loadingMessage =
-				loadingMessages[
-					Math.floor(Math.random() * loadingMessages.length)
-				];
-			showNavLoading = true;
+	beforeNavigate(({ shallow, type }) => {
+		if (shallow && type === 'goto') return;
+
+		navTimeout = setTimeout(
+			() => {
+				loadingMessage = loadingMessages[Math.floor(Math.random() * loadingMessages.length)];
+				showNavLoading = true;
 		}, 1000);
 	});
 
-	afterNavigate(() => {
+	afterNavigate(({ shallow, type }) => {
+		if (shallow && type === 'goto') return;
 		if (navTimeout) clearTimeout(navTimeout);
 		showNavLoading = false;
 	});
@@ -86,7 +87,7 @@
 	function hintsFor(pathname: string): NavSegment[] {
 		const p = pathname.replace(/\/+$/, "") || "/app";
 		// Project edit is a form.
-		if (/^\/app\/projects\/[^/]+\/edit$/.test(p)) return HINT_CLICK;
+		if ((/^\/app\/projects\/[^/]+\/edit$/).test(p)) return HINT_CLICK;
 		// Keyboard-navigable 2D grids.
 		if (p === "/app" || p === "/app/shop" || p === "/app/events/shop") return HINT_WASD_MOUSE;
 		// Keyboard-navigable vertical lists.
@@ -106,10 +107,7 @@
 	const navSegments = $derived(hintsFor(page.url.pathname));
 
 	// Focused flows (onboarding, ship submission) hide the persistent nav.
-	const showNav = $derived(
-		!page.url.pathname.startsWith("/app/onboarding") &&
-			!/^\/app\/projects\/[^/]+\/ship(\/|$)/.test(page.url.pathname),
-	);
+	const showNav = $derived(!page.url.pathname.startsWith("/app/onboarding") && !(/^\/app\/projects\/[^/]+\/ship(\/|$)/).test(page.url.pathname));
 
 	// Mobile entry point: route bare /app to the mobile-ready /app/projects.
 	$effect(() => {
@@ -152,8 +150,7 @@
 		// Check auth and onboarding in parallel
 		const [authResult, onboardingRes] = await Promise.all([
 			requireAuth(),
-			env.PUBLIC_ENABLE_ONBOARDING === "true" &&
-			!page.url.pathname.startsWith("/app/onboarding")
+			PUBLIC_ENABLE_ONBOARDING === "true" && !page.url.pathname.startsWith("/app/onboarding")
 				? api.GET("/api/user/auth/onboarding-status")
 				: Promise.resolve(null),
 		]);
@@ -161,10 +158,7 @@
 		if (!authResult) return;
 
 		// If onboarding is disabled, redirect away from onboarding pages
-		if (
-			env.PUBLIC_ENABLE_ONBOARDING !== "true" &&
-			page.url.pathname.startsWith("/app/onboarding")
-		) {
+		if (PUBLIC_ENABLE_ONBOARDING !== "true" && page.url.pathname.startsWith("/app/onboarding")) {
 			goto("/app");
 			return;
 		}
@@ -211,7 +205,7 @@
 	});
 </script>
 
-<svelte:window bind:innerWidth={windowWidth} />
+<svelte:window bind:innerWidth={windowWidth}></svelte:window>
 
 {#if !authed}
 	<div class="fixed inset-0 bg-black z-50"></div>
@@ -231,7 +225,7 @@
 		</p>
 	</div>
 {:else}
-	<BG {disableAnimations}>
+	<BG disableAnimations={disableAnimations}>
 		{#key page.url.pathname}
 			<div class="page-transition" class:scrollable={isProjectsRoute} class:with-nav={showNav}>
 				{@render children()}

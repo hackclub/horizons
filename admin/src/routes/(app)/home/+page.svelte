@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { onMount, onDestroy, tick } from 'svelte';
-	import { api, type components } from '$lib/api';
-	import { ensureUser } from '$lib/auth';
-	import { hasRole } from '$lib/roles';
-	import { Button } from '$lib/components';
-	import { theme } from '$lib/themeStore';
+	import { api, type components } from '#lib/api/index.ts';
+	import { ensureUser } from '#lib/auth.ts';
+	import { hasRole } from '#lib/roles.ts';
+	import { Button } from '#lib/components/index.ts';
+	import { theme } from '#lib/themeStore.ts';
 	import type * as EChartsModule from 'echarts';
 	import StatCard from '../review/stats/StatCard.svelte';
 
@@ -49,10 +49,12 @@
 	let unmatchedEventCountries = $state<string[]>([]);
 	let hoursDistMode = $state<'unshipped' | 'shipped' | 'approved'>('approved');
 	let userHoursDistMode = $state<
-		'tracked' | 'submitted' | 'submittedExcludingRejected' | 'approved'
-	>('approved');
-	let canBuyTicketMode = $state<'approved' | 'approvedPlusPending'>('approved');
+		'tracked' |
+		'submitted' |
+		'submittedExcludingRejected' |
+		'approved'>('approved');
 
+	let canBuyTicketMode = $state<'approved' | 'approvedPlusPending'>('approved');
 	const validCountryNames = new Set<string>();
 
 	// Chart instances for cleanup
@@ -122,7 +124,7 @@
 	}
 
 	onMount(async () => {
-		echartsReady = import('echarts').then((mod) => (echarts = mod));
+		echartsReady = import('echarts').then((mod) => echarts = mod);
 		const me = await ensureUser();
 		userRoles = me?.roles ?? [];
 		loadStats();
@@ -188,10 +190,21 @@
 		return $theme === 'dark';
 	}
 
-	function textColor() { return isDark() ? '#e2e8f0' : '#334155'; }
-	function dimColor() { return isDark() ? '#94a3b8' : '#64748b'; }
-	function gridColor() { return isDark() ? '#334155' : '#e2e8f0'; }
-	function bgColor() { return 'transparent'; }
+	function textColor() {
+		return isDark() ? '#e2e8f0' : '#334155';
+	}
+
+	function dimColor() {
+		return isDark() ? '#94a3b8' : '#64748b';
+	}
+
+	function gridColor() {
+		return isDark() ? '#334155' : '#e2e8f0';
+	}
+
+	function bgColor() {
+		return 'transparent';
+	}
 
 	async function loadStats(force = false) {
 		loading = true;
@@ -236,7 +249,7 @@
 			hoursDistMode === 'approved' ? 'approved hours' : 'tracked hours';
 		const barColor =
 			hoursDistMode === 'approved'
-				? '#16a34a'
+			? '#16a34a'
 				: hoursDistMode === 'shipped'
 					? '#f97316'
 					: '#3b82f6';
@@ -296,7 +309,7 @@
 		const axisName = `${axisLabel} hours`;
 		const barColor =
 			userHoursDistMode === 'approved'
-				? '#16a34a'
+			? '#16a34a'
 				: userHoursDistMode === 'submitted' ||
 				  userHoursDistMode === 'submittedExcludingRejected'
 					? '#f97316'
@@ -448,7 +461,7 @@
 		for (let i = 0; i < n; i++) {
 			const cx = colW * i + colW / 2;
 			const leftX = colW * i;
-			const pct = total > 0 ? ((stages[i].value / total) * 100).toFixed(2) : '0.00';
+			const pct = total > 0 ? (stages[i].value / total * 100).toFixed(2) : '0.00';
 
 			// Vertical divider lines (except first)
 			if (i > 0) {
@@ -640,8 +653,8 @@
 		]);
 		const data = (worldData as any).default ?? worldData;
 		const geo = topojson.feature(data, data.objects.countries) as any;
-		const antimeridianCut =
-			(antimeridianCutMod as any).default ?? (antimeridianCutMod as any);
+		const antimeridianCut = (antimeridianCutMod as any).default ?? antimeridianCutMod as any;
+
 		for (const feature of geo.features) {
 			try {
 				feature.geometry = antimeridianCut(feature.geometry);
@@ -810,7 +823,7 @@
 
 		const segmentLabel = (value: number, total: number) => {
 			if (!value || !total) return '';
-			const pct = (value / total) * 100;
+			const pct = value / total * 100;
 			return pct >= 8 ? `${value} (${pct.toFixed(0)}%)` : '';
 		};
 
@@ -846,7 +859,7 @@
 				formatter: (params: any) => {
 					const idx = params[0].dataIndex;
 					const d = data[idx];
-					const pct = (n: number) => (d.signedUp ? ((n / d.signedUp) * 100).toFixed(1) : '0.0');
+					const pct = (n: number) => d.signedUp ? (n / d.signedUp * 100).toFixed(1) : '0.0';
 					// Report each drawn segment's own (subtracted) value so the
 					// numbers match the stacked bar widths, not the cumulative
 					// nested totals. Outermost segment first, reading top-down
@@ -893,27 +906,27 @@
 						formatter: (p: any) => segmentLabel(p.value, data[p.dataIndex].signedUp),
 					},
 				},
-				...(includePending
+				...includePending
 					? [
-							{
-								name: couldBuyLabel,
-								type: 'bar' as const,
-								stack: 'qualification',
-								data: couldBuyOnlyData,
-								barWidth: 22,
-								itemStyle: { color: couldBuyColor },
-								label: {
-									show: true,
-									position: 'inside' as const,
-									color: '#fff',
-									fontSize: 10,
-									fontWeight: 600,
+						{
+							name: couldBuyLabel,
+							type: 'bar' as const,
+							stack: 'qualification',
+							data: couldBuyOnlyData,
+							barWidth: 22,
+							itemStyle: { color: couldBuyColor },
+							label: {
+								show: true,
+								position: 'inside' as const,
+								color: '#fff',
+								fontSize: 10,
+								fontWeight: 600,
 									formatter: (p: any) =>
 										segmentLabel(p.value, data[p.dataIndex].signedUp),
 								},
 							},
-						]
-					: []),
+					]
+					: [],
 				{
 					name: engagedLabel,
 					type: 'bar',
@@ -1003,7 +1016,7 @@
 		const rest = rows.slice(TOP_N).reduce((sum, r) => sum + r[field], 0);
 		const data = [
 			...top.map((r) => ({ name: r.country, value: r[field] })),
-			...(rest > 0 ? [{ name: 'Other', value: rest }] : []),
+			...rest > 0 ? [{ name: 'Other', value: rest }] : []
 		];
 		const total = rows.reduce((sum, r) => sum + r[field], 0);
 
@@ -1012,7 +1025,7 @@
 			tooltip: {
 				trigger: 'item',
 				formatter: (p: any) => {
-					const pct = total ? ((p.value / total) * 100).toFixed(1) : '0.0';
+					const pct = total ? (p.value / total * 100).toFixed(1) : '0.0';
 					return `<b>${p.name}</b><br/>${participationFieldMeta[field].label}: ${p.value} (${pct}%)`;
 				},
 			},
@@ -1063,7 +1076,7 @@
 
 		const segmentLabel = (value: number, total: number) => {
 			if (!value || !total) return '';
-			const pct = (value / total) * 100;
+			const pct = value / total * 100;
 			return pct >= 8 ? `${value} (${pct.toFixed(0)}%)` : '';
 		};
 
@@ -1097,13 +1110,12 @@
 				formatter: (params: any) => {
 					const idx = params[0].dataIndex;
 					const d = data[idx];
-					const onboardedPct = d.count ? ((d.onboardedCount / d.count) * 100).toFixed(1) : '0.0';
-					const shippedPct = d.count ? ((d.shipped10HoursCount / d.count) * 100).toFixed(1) : '0.0';
-					return `<b>${escapeHtml(d.source)}</b><br/>`
-						+ `Total: ${d.count}<br/>`
-						+ `Onboarded: ${d.onboardedCount} (${onboardedPct}%)<br/>`
-						+ `Shipped 10+ hrs: ${d.shipped10HoursCount} (${shippedPct}%)`;
-				},
+					const onboardedPct = d.count ? (d.onboardedCount / d.count * 100).toFixed(1) : '0.0';
+					const shippedPct = d.count
+						? (d.shipped10HoursCount / d.count * 100).toFixed(1)
+						: '0.0';
+					return `<b>${escapeHtml(d.source)}</b><br/>` + `Total: ${d.count}<br/>` + `Onboarded: ${d.onboardedCount} (${onboardedPct}%)<br/>` + `Shipped 10+ hrs: ${d.shipped10HoursCount} (${shippedPct}%)`;
+				}
 			},
 			series: [
 				{
@@ -1240,11 +1252,15 @@
 	);
 
 	// Backend exposes a fresh `stats.projects` field with hackatime-link counts.
-	// Cast via `any` so this still typechecks before `pnpm --filter admin generate:api`
+	// Cast via `any` so this still typechecks before `bun --filter admin generate:api`
 	// regenerates the schema.
-	const projectCounts = $derived<{ total: number; withHackatime: number; withoutHackatime: number } | null>(
-		stats ? ((stats as any).projects ?? null) : null,
-	);
+	const projectCounts = $derived<
+		{ 
+			total: number;
+			withHackatime: number;
+			withoutHackatime: number
+		 } |
+		null>(stats ? (stats as any).projects ?? null : null);
 
 	const funnelEventOptions = $derived(
 		stats ? (stats.funnel.perEvent ?? []).map((e) => ({ slug: e.slug, title: e.title })) : [],
@@ -1256,10 +1272,10 @@
 	<div
 		class="pointer-events-none absolute -inset-x-full -inset-y-[200%] -rotate-[19.5deg] opacity-15"
 		class:invert={$theme === 'dark'}
-		style="background-image: url('{base}/content/bg-pattern.svg'); background-size: 1000px 1000px; background-repeat: repeat;"
+		style="background-image: url('{resolve('')}/content/bg-pattern.svg'); background-size: 1000px 1000px; background-repeat: repeat;"
 	></div>
 	<img
-		src="{base}/logos/horizons.svg"
+		src="{resolve('')}/logos/horizons.svg"
 		alt="Horizons"
 		class="absolute bottom-[25px] left-[24px] h-[45px] w-auto"
 		class:invert={$theme === 'dark'}
@@ -1271,7 +1287,7 @@
 		{#if hasRole(userRoles, 'admin', 'reviewer')}
 			<div class="flex justify-end">
 				<a
-					href="{base}/review/stats"
+					href="{resolve('')}/review/stats"
 					class="inline-flex items-center gap-2 rounded-md border border-ds-border bg-ds-surface px-4 py-2 text-sm font-medium text-ds-text no-underline shadow-[var(--color-ds-shadow)] transition-colors hover:border-ds-accent hover:text-ds-accent"
 				>
 					Review Stats
@@ -1293,222 +1309,163 @@
 					class="px-4 py-2 text-[12px] font-medium cursor-pointer transition-all duration-150 border-b-2 {homeTab === 'users'
 						? 'border-ds-accent text-ds-accent'
 						: 'border-transparent text-ds-text-secondary hover:text-ds-text'}"
-					onclick={() => (homeTab = 'users')}>Users</button
-				>
+					onclick={() => homeTab = 'users'}
+				>Users</button>
 				<button
 					class="px-4 py-2 text-[12px] font-medium cursor-pointer transition-all duration-150 border-b-2 {homeTab === 'dau'
 						? 'border-ds-accent text-ds-accent'
 						: 'border-transparent text-ds-text-secondary hover:text-ds-text'}"
-					onclick={() => (homeTab = 'dau')}>DAU</button
-				>
+					onclick={() => homeTab = 'dau'}
+				>DAU</button>
 				<button
 					class="px-4 py-2 text-[12px] font-medium cursor-pointer transition-all duration-150 border-b-2 {homeTab === 'signups'
 						? 'border-ds-accent text-ds-accent'
 						: 'border-transparent text-ds-text-secondary hover:text-ds-text'}"
-					onclick={() => (homeTab = 'signups')}>Signups</button
-				>
+					onclick={() => homeTab = 'signups'}
+				>Signups</button>
 				<button
 					class="px-4 py-2 text-[12px] font-medium cursor-pointer transition-all duration-150 border-b-2 {homeTab === 'projects'
 						? 'border-ds-accent text-ds-accent'
 						: 'border-transparent text-ds-text-secondary hover:text-ds-text'}"
-					onclick={() => (homeTab = 'projects')}>Projects</button
-				>
+					onclick={() => homeTab = 'projects'}
+				>Projects</button>
 				<button
 					class="px-4 py-2 text-[12px] font-medium cursor-pointer transition-all duration-150 border-b-2 {homeTab === 'hours'
 						? 'border-ds-accent text-ds-accent'
 						: 'border-transparent text-ds-text-secondary hover:text-ds-text'}"
-					onclick={() => (homeTab = 'hours')}>Hours</button
-				>
+					onclick={() => homeTab = 'hours'}
+				>Hours</button>
 			</div>
 
 			{#if homeTab === 'users'}
-			<!-- 1. User Funnel -->
-			<section>
+				<!-- 1. User Funnel -->
+				<section>
 				<div class="mb-3 flex items-center justify-between gap-2">
 					<h2 class="text-xs font-semibold uppercase tracking-wide text-ds-text-secondary">User Funnel</h2>
-					{#if funnelEventOptions.length > 0}
-						<select
-							bind:value={selectedFunnelEvent}
-							class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
-						>
-							<option value="all">All events</option>
-							{#each funnelEventOptions as event}
-								<option value={event.slug}>{event.title}</option>
-							{/each}
-						</select>
-					{/if}
-				</div>
+						{#if funnelEventOptions.length > 0}
+							<select
+								bind:value={selectedFunnelEvent}
+								class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
+							>
+								<option value="all">All events</option>
+								{#each funnelEventOptions as event}
+									<option value={event.slug}>{event.title}</option>
+								{/each}
+							</select>
+						{/if}
+					</div>
 				<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
-					<div bind:this={funnelEl} style="height: 420px;"></div>
-				</div>
-			</section>
+						<div bind:this={funnelEl} style="height: 420px;"></div>
+					</div>
+				</section>
 
-			<!-- 2. User Growth -->
-			<section>
+				<!-- 2. User Growth -->
+				<section>
 				<h2 class="text-xs font-semibold uppercase tracking-wide text-ds-text-secondary mb-3">User Growth</h2>
 				<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-3">
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Total Users</p>
-						<p class="text-2xl font-bold text-ds-text">{formatCount(stats.userGrowth.totalUsers)}</p>
-					</div>
+							<p class="text-2xl font-bold text-ds-text">{formatCount(stats.userGrowth.totalUsers)}</p>
+						</div>
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">New users in the past 7 days</p>
-						<p class="text-2xl font-bold text-ds-text">{formatCount(stats.userGrowth.newLast7Days)}</p>
-					</div>
+							<p class="text-2xl font-bold text-ds-text">{formatCount(stats.userGrowth.newLast7Days)}</p>
+						</div>
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">New users in the past 30 days</p>
-						<p class="text-2xl font-bold text-ds-text">{formatCount(stats.userGrowth.newLast30Days)}</p>
-					</div>
+							<p class="text-2xl font-bold text-ds-text">{formatCount(stats.userGrowth.newLast30Days)}</p>
+						</div>
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">% User growth in the past 7 days</p>
 						<p class="text-2xl font-bold" class:text-green-600={stats.userGrowth.growthPercent >= 0} class:text-red-500={stats.userGrowth.growthPercent < 0}>
 							{formatPercent(stats.userGrowth.growthPercent)}
 						</p>
+						</div>
 					</div>
-				</div>
 				<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 					<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary mb-2">New Users (30d)</p>
-					<div bind:this={userGrowthEl} style="height: 200px;"></div>
-					{#if stats.historical.newSignups.length === 0}
+						<div bind:this={userGrowthEl} style="height: 200px;"></div>
+						{#if stats.historical.newSignups.length === 0}
 						<p class="text-[10px] text-ds-text-secondary text-center mt-1">No historical data yet</p>
-					{/if}
-				</div>
-			</section>
+						{/if}
+					</div>
+				</section>
 
 			{/if}
 
 			{#if homeTab === 'dau'}
-			<!-- 3. Daily Active Users -->
-			<section>
+				<!-- 3. Daily Active Users -->
+				<section>
 				<h2 class="text-xs font-semibold uppercase tracking-wide text-ds-text-secondary mb-3">Daily Active Users</h2>
 				<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-3">
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">DAUs yesterday</p>
-						<p class="text-2xl font-bold text-ds-text">{formatCount(stats.dau.yesterday)}</p>
-					</div>
+							<p class="text-2xl font-bold text-ds-text">{formatCount(stats.dau.yesterday)}</p>
+						</div>
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Avg. DAU in the past 7 days</p>
-						<p class="text-2xl font-bold text-ds-text">{formatHours(stats.dau.avg7)}</p>
-					</div>
+							<p class="text-2xl font-bold text-ds-text">{formatHours(stats.dau.avg7)}</p>
+						</div>
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Avg. DAU in the past 30 days</p>
-						<p class="text-2xl font-bold text-ds-text">{formatHours(stats.dau.avg30)}</p>
-					</div>
+							<p class="text-2xl font-bold text-ds-text">{formatHours(stats.dau.avg30)}</p>
+						</div>
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Avg. DAU % growth in the past 7 days</p>
 						<p class="text-2xl font-bold" class:text-green-600={stats.dau.growthPercent7 >= 0} class:text-red-500={stats.dau.growthPercent7 < 0}>
 							{formatPercent(stats.dau.growthPercent7)}
 						</p>
+						</div>
 					</div>
-				</div>
 				<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mb-3">
 					<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary mb-2">DAU over time (30d)</p>
-					<div bind:this={dauEl} style="height: 200px;"></div>
-					{#if stats.historical.dau.length === 0}
+						<div bind:this={dauEl} style="height: 200px;"></div>
+						{#if stats.historical.dau.length === 0}
 						<p class="text-[10px] text-ds-text-secondary text-center mt-1">No historical data yet</p>
-					{/if}
-				</div>
+						{/if}
+					</div>
 				<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mb-3">
 					<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary mb-2">Daily Hours Logged (30d)</p>
-					<div bind:this={dailyHoursEl} style="height: 200px;"></div>
-					{#if stats.historical.dailyHoursLogged.length === 0}
+						<div bind:this={dailyHoursEl} style="height: 200px;"></div>
+						{#if stats.historical.dailyHoursLogged.length === 0}
 						<p class="text-[10px] text-ds-text-secondary text-center mt-1">No historical data yet</p>
-					{/if}
-				</div>
+						{/if}
+					</div>
 				<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mb-3">
 					<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary mb-2">Daily Submissions Logged (30d)</p>
 					<div bind:this={dailySubmissionsEl} style="height: 200px;"></div>
-					{#if stats.historical.dailySubmissionsLogged.length === 0}
+						{#if stats.historical.dailySubmissionsLogged.length === 0}
 						<p class="text-[10px] text-ds-text-secondary text-center mt-1">No historical data yet</p>
-					{/if}
-				</div>
-				{#if stats.dau.perEvent.length > 0}
+						{/if}
+					</div>
+					{#if stats.dau.perEvent.length > 0}
 					<div class="mb-2 flex items-center justify-between gap-2">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">DAU by Event</p>
 						<div class="inline-flex rounded-md border border-ds-border bg-ds-surface p-0.5 text-[11px]">
-							<button
-								class="rounded px-2 py-1 cursor-pointer transition-colors {dauSortMode === 'count' ? 'bg-ds-accent text-white' : 'text-ds-text-secondary hover:text-ds-text'}"
-								onclick={() => (dauSortMode = 'count')}
-							>Highest</button>
-							<button
-								class="rounded px-2 py-1 cursor-pointer transition-colors {dauSortMode === 'date' ? 'bg-ds-accent text-white' : 'text-ds-text-secondary hover:text-ds-text'}"
-								onclick={() => (dauSortMode = 'date')}
-							>Date</button>
-						</div>
-					</div>
-					<div class="rounded-lg border border-ds-border bg-ds-surface shadow-[var(--color-ds-shadow)] overflow-hidden">
-						<table class="w-full text-sm">
-							<thead>
-								<tr class="border-b border-ds-border text-ds-text-secondary text-[11px] uppercase tracking-wide">
-									<th class="text-left px-4 py-2.5">Event</th>
-									<th class="text-right px-4 py-2.5 w-24">DAUs yesterday</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each sortEventEntries(stats.dau.perEvent, dauSortMode) as event}
-									<tr class="border-b border-ds-border last:border-b-0">
-										<td class="px-4 py-2.5 text-ds-text">
-											<div>{event.title}</div>
-											{#if event.startDate || event.endDate}
-												<div class="text-[11px] text-ds-text-secondary">
-													{formatEventDateRange(event.startDate, event.endDate)}
-												</div>
-											{/if}
-										</td>
-										<td class="px-4 py-2.5 text-right font-mono font-bold text-ds-text align-top">{formatCount(event.count)}</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{/if}
-			</section>
-
-			{/if}
-
-			{#if homeTab === 'signups'}
-			<!-- 6. Signups -->
-			<section>
-				<h2 class="text-xs font-semibold uppercase tracking-wide text-ds-text-secondary mb-3">Signups</h2>
-				<div class="grid gap-3 lg:grid-cols-2">
-					<div>
-						<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mb-3">
-							<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Total Signups</p>
-							<p class="text-2xl font-bold text-ds-text">{formatCount(stats.signups.total)}</p>
-						</div>
-						<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
-							<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary mb-2">Signups (30d)</p>
-							<div bind:this={signupsEl} style="height: 180px;"></div>
-							{#if stats.historical.newSignups.length === 0}
-								<p class="text-[10px] text-ds-text-secondary text-center mt-1">No historical data yet</p>
-							{/if}
-						</div>
-					</div>
-					{#if stats.signups.perEvent.length > 0}
-						<div>
-							<div class="mb-2 flex items-center justify-between gap-2">
-								<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Signups by Event</p>
-								<div class="inline-flex rounded-md border border-ds-border bg-ds-surface p-0.5 text-[11px]">
-									<button
-										class="rounded px-2 py-1 cursor-pointer transition-colors {signupsSortMode === 'count' ? 'bg-ds-accent text-white' : 'text-ds-text-secondary hover:text-ds-text'}"
-										onclick={() => (signupsSortMode = 'count')}
-									>Highest</button>
-									<button
-										class="rounded px-2 py-1 cursor-pointer transition-colors {signupsSortMode === 'date' ? 'bg-ds-accent text-white' : 'text-ds-text-secondary hover:text-ds-text'}"
-										onclick={() => (signupsSortMode = 'date')}
-									>Date</button>
-								</div>
+								<button
+									class="rounded px-2 py-1 cursor-pointer transition-colors {dauSortMode === 'count'
+										? 'bg-ds-accent text-white'
+										: 'text-ds-text-secondary hover:text-ds-text'}"
+									onclick={() => dauSortMode = 'count'}
+								>Highest</button>
+								<button
+									class="rounded px-2 py-1 cursor-pointer transition-colors {dauSortMode === 'date'
+										? 'bg-ds-accent text-white'
+										: 'text-ds-text-secondary hover:text-ds-text'}"
+									onclick={() => dauSortMode = 'date'}
+								>Date</button>
 							</div>
-							<div class="rounded-lg border border-ds-border bg-ds-surface shadow-[var(--color-ds-shadow)] overflow-hidden">
-								<table class="w-full text-sm">
-									<thead>
-										<tr class="border-b border-ds-border text-ds-text-secondary text-[11px] uppercase tracking-wide">
-											<th class="text-left px-4 py-2.5">Event</th>
-											<th class="text-right px-4 py-2.5 w-24">Signups</th>
-										</tr>
-									</thead>
-									<tbody>
-										{#each sortEventEntries(stats.signups.perEvent, signupsSortMode) as event}
+						</div>
+					<div class="rounded-lg border border-ds-border bg-ds-surface shadow-[var(--color-ds-shadow)] overflow-hidden">
+							<table class="w-full text-sm">
+								<thead>
+								<tr class="border-b border-ds-border text-ds-text-secondary text-[11px] uppercase tracking-wide">
+										<th class="text-left px-4 py-2.5">Event</th>
+										<th class="text-right px-4 py-2.5 w-24">DAUs yesterday</th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each sortEventEntries(stats.dau.perEvent, dauSortMode) as event}
 										<tr class="border-b border-ds-border last:border-b-0">
 											<td class="px-4 py-2.5 text-ds-text">
 												<div>{event.title}</div>
@@ -1524,320 +1481,410 @@
 								</tbody>
 							</table>
 						</div>
-					</div>
 					{/if}
-				</div>
-				{#if stats.signups.qualification.length > 0}
+				</section>
+
+			{/if}
+
+			{#if homeTab === 'signups'}
+				<!-- 6. Signups -->
+				<section>
+				<h2 class="text-xs font-semibold uppercase tracking-wide text-ds-text-secondary mb-3">Signups</h2>
+					<div class="grid gap-3 lg:grid-cols-2">
+						<div>
+						<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mb-3">
+							<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Total Signups</p>
+								<p class="text-2xl font-bold text-ds-text">{formatCount(stats.signups.total)}</p>
+							</div>
+						<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
+							<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary mb-2">Signups (30d)</p>
+								<div bind:this={signupsEl} style="height: 180px;"></div>
+								{#if stats.historical.newSignups.length === 0}
+								<p class="text-[10px] text-ds-text-secondary text-center mt-1">No historical data yet</p>
+								{/if}
+							</div>
+						</div>
+						{#if stats.signups.perEvent.length > 0}
+							<div>
+							<div class="mb-2 flex items-center justify-between gap-2">
+								<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Signups by Event</p>
+								<div class="inline-flex rounded-md border border-ds-border bg-ds-surface p-0.5 text-[11px]">
+										<button
+											class="rounded px-2 py-1 cursor-pointer transition-colors {signupsSortMode === 'count'
+												? 'bg-ds-accent text-white'
+												: 'text-ds-text-secondary hover:text-ds-text'}"
+											onclick={() => signupsSortMode = 'count'}
+										>Highest</button>
+										<button
+											class="rounded px-2 py-1 cursor-pointer transition-colors {signupsSortMode === 'date'
+												? 'bg-ds-accent text-white'
+												: 'text-ds-text-secondary hover:text-ds-text'}"
+											onclick={() => signupsSortMode = 'date'}
+										>Date</button>
+									</div>
+								</div>
+							<div class="rounded-lg border border-ds-border bg-ds-surface shadow-[var(--color-ds-shadow)] overflow-hidden">
+									<table class="w-full text-sm">
+										<thead>
+										<tr class="border-b border-ds-border text-ds-text-secondary text-[11px] uppercase tracking-wide">
+												<th class="text-left px-4 py-2.5">Event</th>
+												<th class="text-right px-4 py-2.5 w-24">Signups</th>
+											</tr>
+										</thead>
+										<tbody>
+											{#each sortEventEntries(stats.signups.perEvent, signupsSortMode) as event}
+												<tr class="border-b border-ds-border last:border-b-0">
+													<td class="px-4 py-2.5 text-ds-text">
+														<div>{event.title}</div>
+														{#if event.startDate || event.endDate}
+															<div class="text-[11px] text-ds-text-secondary">
+																{formatEventDateRange(event.startDate, event.endDate)}
+															</div>
+														{/if}
+													</td>
+											<td class="px-4 py-2.5 text-right font-mono font-bold text-ds-text align-top">{formatCount(event.count)}</td>
+												</tr>
+											{/each}
+										</tbody>
+									</table>
+								</div>
+							</div>
+						{/if}
+					</div>
+					{#if stats.signups.qualification.length > 0}
 					<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mt-3">
 						<div class="mb-2 flex items-center justify-between gap-2">
 							<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Qualification Funnel by Event</p>
-							<select
-								bind:value={canBuyTicketMode}
-								title="Hour basis for the 'Can Buy Ticket' gate"
-								class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
-							>
-								<option value="approved">Approved hours only</option>
-								<option value="approvedPlusPending">Approved + pending hours</option>
-							</select>
+								<select
+									bind:value={canBuyTicketMode}
+									title="Hour basis for the 'Can Buy Ticket' gate"
+									class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
+								>
+									<option value="approved">Approved hours only</option>
+									<option value="approvedPlusPending">Approved + pending hours</option>
+								</select>
+							</div>
+							<div
+								bind:this={signupQualificationEl}
+								style="height: {Math.max(180, stats.signups.qualification.length * 38 + 48)}px;"
+							></div>
 						</div>
-						<div
-							bind:this={signupQualificationEl}
-							style="height: {Math.max(180, stats.signups.qualification.length * 38 + 48)}px;"
-						></div>
-					</div>
-				{/if}
+					{/if}
 				<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mt-3">
 					<div class="mb-2 flex items-center justify-between gap-2">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Signup Origins → Event Destinations</p>
-						{#if eventFilterOptions.length > 0}
-							<select
-								bind:value={selectedEventFilter}
-								class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
-							>
-								<option value="all">All events</option>
-								{#each eventFilterOptions as title}
-									<option value={title}>{title}</option>
-								{/each}
-							</select>
-						{/if}
-					</div>
-					<div bind:this={signupMapEl} style="width: 100%; height: 400px;"></div>
-					{#if stats.signups.signupsMissingOrigin > 0 || stats.signups.eventsMissingCountry.length > 0 || unmatchedOriginCountries.length > 0 || unmatchedEventCountries.length > 0}
-						<div class="mt-3 rounded-md border border-yellow-500/40 bg-yellow-500/10 px-3 py-2 text-[11px] text-yellow-800 dark:text-yellow-200">
-							<p class="font-semibold uppercase tracking-wide mb-1">Map data warnings</p>
-							<ul class="list-disc pl-4 space-y-0.5">
-								{#if stats.signups.signupsMissingOrigin > 0}
-									<li>{stats.signups.signupsMissingOrigin} signup{stats.signups.signupsMissingOrigin === 1 ? '' : 's'} not shown — origin country missing on the user.</li>
-								{/if}
-								{#if stats.signups.eventsMissingCountry.length > 0}
-									<li>Events with no host country set: {stats.signups.eventsMissingCountry.join(', ')}.</li>
-								{/if}
-								{#if unmatchedOriginCountries.length > 0}
-									<li>Origin country values that don't match a world country: {unmatchedOriginCountries.join(', ')}.</li>
-								{/if}
-								{#if unmatchedEventCountries.length > 0}
-									<li>Event country values that don't match a world country: {unmatchedEventCountries.join(', ')}.</li>
-								{/if}
-							</ul>
-						</div>
-					{/if}
-				</div>
-				<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mt-3">
-					<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Participation by Country Breakdown</p>
-						<div class="flex flex-wrap items-center gap-3">
-							{#if participationEventOptions.length > 0}
+							{#if eventFilterOptions.length > 0}
 								<select
-									bind:value={selectedParticipationEvent}
+									bind:value={selectedEventFilter}
 									class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
 								>
 									<option value="all">All events</option>
-									{#each participationEventOptions as event}
-										<option value={event.slug}>{event.title}</option>
+									{#each eventFilterOptions as title}
+										<option value={title}>{title}</option>
 									{/each}
 								</select>
 							{/if}
-							<div class="flex items-center gap-1">
+						</div>
+					<div bind:this={signupMapEl} style="width: 100%; height: 400px;"></div>
+						{#if stats.signups.signupsMissingOrigin > 0 || stats.signups.eventsMissingCountry.length > 0 || unmatchedOriginCountries.length > 0 || unmatchedEventCountries.length > 0}
+						<div class="mt-3 rounded-md border border-yellow-500/40 bg-yellow-500/10 px-3 py-2 text-[11px] text-yellow-800 dark:text-yellow-200">
+								<p class="font-semibold uppercase tracking-wide mb-1">Map data warnings</p>
+								<ul class="list-disc pl-4 space-y-0.5">
+									{#if stats.signups.signupsMissingOrigin > 0}
+									<li>{stats.signups.signupsMissingOrigin} signup{stats.signups.signupsMissingOrigin === 1 ? '' : 's'} not shown — origin country missing on the user.</li>
+									{/if}
+									{#if stats.signups.eventsMissingCountry.length > 0}
+									<li>Events with no host country set: {stats.signups.eventsMissingCountry.join(', ')}.</li>
+									{/if}
+									{#if unmatchedOriginCountries.length > 0}
+									<li>Origin country values that don't match a world country: {unmatchedOriginCountries.join(', ')}.</li>
+									{/if}
+									{#if unmatchedEventCountries.length > 0}
+									<li>Event country values that don't match a world country: {unmatchedEventCountries.join(', ')}.</li>
+									{/if}
+								</ul>
+							</div>
+						{/if}
+					</div>
+				<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mt-3">
+					<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Participation by Country Breakdown</p>
+							<div class="flex flex-wrap items-center gap-3">
+								{#if participationEventOptions.length > 0}
+									<select
+										bind:value={selectedParticipationEvent}
+										class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
+									>
+										<option value="all">All events</option>
+										{#each participationEventOptions as event}
+											<option value={event.slug}>{event.title}</option>
+										{/each}
+									</select>
+								{/if}
+								<div class="flex items-center gap-1">
 								<span class="text-[10px] uppercase tracking-wide text-ds-text-secondary mr-1">Columns:</span>
-								{#each participationFieldOrder as field}
-									{@const meta = participationFieldMeta[field]}
-									{@const active = participationFieldsVisible[field]}
-									<button
-										type="button"
-										onclick={() => (participationFieldsVisible[field] = !active)}
-										title={active ? `Hide ${meta.label}` : `Show ${meta.label}`}
-										class="rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer transition-colors"
-										style={active
-											? `background-color: ${meta.color}; border-color: ${meta.color}; color: #fff;`
-											: `border-color: ${meta.color}; color: ${meta.color};`}
+									{#each participationFieldOrder as field}
+										{@const meta = participationFieldMeta[field]}
+										{@const active = participationFieldsVisible[field]}
+										<button
+											type="button"
+											onclick={() => participationFieldsVisible[field] = !active}
+											title={active ? `Hide ${meta.label}` : `Show ${meta.label}`}
+											class="rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer transition-colors"
+											style={active
+												? `background-color: ${meta.color}; border-color: ${meta.color}; color: #fff;`
+												: `border-color: ${meta.color}; color: ${meta.color};`}
 									>
 										{meta.label}
 									</button>
-								{/each}
-							</div>
-							<div class="flex items-center gap-1">
+									{/each}
+								</div>
+								<div class="flex items-center gap-1">
 								<span class="text-[10px] uppercase tracking-wide text-ds-text-secondary mr-1">Pie:</span>
 								<div class="inline-flex overflow-hidden rounded-md border border-ds-border">
-									<button
-										type="button"
-										onclick={() => (participationPieMetric = 'signedUp')}
-										class="px-2 py-0.5 text-[11px] font-medium cursor-pointer transition-colors {participationPieMetric === 'signedUp' ? 'bg-ds-accent text-white' : 'text-ds-text-secondary hover:text-ds-text'}"
-									>
-										Signups
-									</button>
-									<button
-										type="button"
-										onclick={() => (participationPieMetric = 'boughtTicket')}
-										class="px-2 py-0.5 text-[11px] font-medium cursor-pointer transition-colors border-l border-ds-border {participationPieMetric === 'boughtTicket' ? 'bg-ds-accent text-white' : 'text-ds-text-secondary hover:text-ds-text'}"
-									>
-										Bought Tickets
-									</button>
+										<button
+											type="button"
+											onclick={() => participationPieMetric = 'signedUp'}
+											class="px-2 py-0.5 text-[11px] font-medium cursor-pointer transition-colors {participationPieMetric === 'signedUp'
+												? 'bg-ds-accent text-white'
+												: 'text-ds-text-secondary hover:text-ds-text'}"
+										>Signups</button>
+										<button
+											type="button"
+											onclick={() => participationPieMetric = 'boughtTicket'}
+											class="px-2 py-0.5 text-[11px] font-medium cursor-pointer transition-colors border-l border-ds-border {participationPieMetric === 'boughtTicket'
+												? 'bg-ds-accent text-white'
+												: 'text-ds-text-secondary hover:text-ds-text'}"
+										>Bought Tickets</button>
+									</div>
 								</div>
 							</div>
 						</div>
-					</div>
-					{#if participationByCountrySorted.length > 0}
-						<div class="grid gap-4 lg:grid-cols-[320px_1fr]">
+						{#if participationByCountrySorted.length > 0}
+							<div class="grid gap-4 lg:grid-cols-[320px_1fr]">
 							<div bind:this={participationCountryPieEl} style="height: 280px;"></div>
-							<div class="max-h-[280px] overflow-y-auto">
-								<table class="w-full text-xs">
-									<thead class="sticky top-0 bg-ds-surface">
-										<tr class="text-left text-ds-text-secondary">
-											<th class="py-1.5 pr-2 font-medium">Country</th>
-											{#each participationFieldOrder as field}
-												{#if participationFieldsVisible[field]}
-													<th class="py-1.5 px-2 text-right font-medium">
-														<span style="color: {participationFieldMeta[field].color}">{participationFieldMeta[field].label}</span>
-													</th>
-												{/if}
-											{/each}
-										</tr>
-									</thead>
-									<tbody>
-										{#each participationByCountrySorted as row}
-											<tr class="border-t border-ds-border text-ds-text">
-												<td class="py-1.5 pr-2">{row.country}</td>
+								<div class="max-h-[280px] overflow-y-auto">
+									<table class="w-full text-xs">
+										<thead class="sticky top-0 bg-ds-surface">
+											<tr class="text-left text-ds-text-secondary">
+												<th class="py-1.5 pr-2 font-medium">Country</th>
 												{#each participationFieldOrder as field}
 													{#if participationFieldsVisible[field]}
-														<td class="py-1.5 px-2 text-right tabular-nums">{formatCount(row[field])}</td>
+														<th class="py-1.5 px-2 text-right font-medium">
+														<span style="color: {participationFieldMeta[field].color}">{participationFieldMeta[field].label}</span>
+														</th>
 													{/if}
 												{/each}
 											</tr>
-										{/each}
-									</tbody>
-								</table>
+										</thead>
+										<tbody>
+											{#each participationByCountrySorted as row}
+												<tr class="border-t border-ds-border text-ds-text">
+													<td class="py-1.5 pr-2">{row.country}</td>
+													{#each participationFieldOrder as field}
+														{#if participationFieldsVisible[field]}
+															<td class="py-1.5 px-2 text-right tabular-nums">{formatCount(row[field])}</td>
+														{/if}
+													{/each}
+												</tr>
+											{/each}
+										</tbody>
+									</table>
+								</div>
 							</div>
-						</div>
-					{:else}
-						<p class="text-[11px] text-ds-text-secondary">No country data yet.</p>
-					{/if}
-				</div>
-			</section>
+						{:else}
+							<p class="text-[11px] text-ds-text-secondary">No country data yet.</p>
+						{/if}
+					</div>
+				</section>
 
 			<!-- Projects tab -->
 			{/if}
 
 			{#if homeTab === 'projects'}
-			<section>
+				<section>
 				<h2 class="text-xs font-semibold uppercase tracking-wide text-ds-text-secondary mb-3">Hackatime Linkage</h2>
-				{#if projectCounts}
-				<div class="grid gap-3 sm:grid-cols-3">
+					{#if projectCounts}
+						<div class="grid gap-3 sm:grid-cols-3">
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Total projects</p>
-						<p class="text-2xl font-bold text-ds-text">{formatCount(projectCounts!.total)}</p>
-					</div>
+								<p class="text-2xl font-bold text-ds-text">{formatCount(projectCounts!.total)}</p>
+							</div>
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">With Hackatime linked</p>
-						<p class="text-2xl font-bold text-green-600">{formatCount(projectCounts!.withHackatime)}</p>
-						<p class="text-[10px] text-ds-text-secondary">
-							{projectCounts!.total > 0
-								? `${((projectCounts!.withHackatime / projectCounts!.total) * 100).toFixed(1)}% of all projects`
-								: '—'}
-						</p>
-					</div>
+								<p class="text-2xl font-bold text-green-600">{formatCount(projectCounts!.withHackatime)}</p>
+								<p class="text-[10px] text-ds-text-secondary">
+									{projectCounts!.total > 0
+										? `${(projectCounts!.withHackatime / projectCounts!.total * 100).toFixed(1)}% of all projects`
+										: '—'}
+								</p>
+							</div>
 					<div class="space-y-1 rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Without Hackatime</p>
-						<p class="text-2xl font-bold text-red-500">{formatCount(projectCounts!.withoutHackatime)}</p>
-						<p class="text-[10px] text-ds-text-secondary">
-							{projectCounts!.total > 0
-								? `${((projectCounts!.withoutHackatime / projectCounts!.total) * 100).toFixed(1)}% of all projects`
-								: '—'}
-						</p>
-					</div>
-				</div>
-				{:else}
+								<p class="text-2xl font-bold text-red-500">{formatCount(projectCounts!.withoutHackatime)}</p>
+								<p class="text-[10px] text-ds-text-secondary">
+									{projectCounts!.total > 0
+										? `${(projectCounts!.withoutHackatime / projectCounts!.total * 100).toFixed(1)}% of all projects`
+										: '—'}
+								</p>
+							</div>
+						</div>
+					{:else}
 					<div class="rounded-lg border border-ds-border bg-ds-surface p-6 text-center text-ds-text-secondary text-sm">
-						Project counts unavailable. Regenerate the API schema after the backend deploy (<code>pnpm --filter admin generate:api</code>).
-					</div>
-				{/if}
-			</section>
+							Project counts unavailable. Regenerate the API schema after the backend deploy (<code>bun --filter admin generate:api</code>).
+						</div>
+					{/if}
+				</section>
 			{/if}
 
 			{#if homeTab === 'hours'}
-			<section>
+				<section>
 				<h2 class="text-xs font-semibold uppercase tracking-wide text-ds-text-secondary mb-3">Hours</h2>
-				{#if reviewStats}
-					<div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-						<StatCard label="Tracked Hours" value={formatTotal(reviewStats.hours.trackedHours)} {loading} />
-						<StatCard label="Un-submitted Hours" value={formatTotal(reviewStats.hours.unshippedHours)} {loading} />
-						<StatCard label="Submitted Hours" value={formatTotal(reviewStats.hours.shippedHours)} {loading} />
-						<StatCard label="Hours in Review" value={formatTotal(reviewStats.hours.hoursInReview)} {loading} />
-						<StatCard
-							label="Approved Hours"
-							value={formatTotal(reviewStats.hours.approvedHours)}
-							sublabel={`${formatTotal(reviewStats.hours.weightedGrants)} weighted grants`}
-							{loading}
-						/>
-						<StatCard label="Rejected Hours" value={formatTotal(reviewStats.hours.rejectedHours)} {loading} />
-					</div>
+					{#if reviewStats}
+						<div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+							<StatCard
+								label="Tracked Hours"
+								value={formatTotal(reviewStats.hours.trackedHours)}
+								loading={loading}
+							/>
+
+							<StatCard
+								label="Un-submitted Hours"
+								value={formatTotal(reviewStats.hours.unshippedHours)}
+								loading={loading}
+							/>
+
+							<StatCard
+								label="Submitted Hours"
+								value={formatTotal(reviewStats.hours.shippedHours)}
+								loading={loading}
+							/>
+
+							<StatCard
+								label="Hours in Review"
+								value={formatTotal(reviewStats.hours.hoursInReview)}
+								loading={loading}
+							/>
+
+							<StatCard
+								label="Approved Hours"
+								value={formatTotal(reviewStats.hours.approvedHours)}
+								sublabel={`${formatTotal(reviewStats.hours.weightedGrants)} weighted grants`}
+								loading={loading}
+							/>
+
+							<StatCard
+								label="Rejected Hours"
+								value={formatTotal(reviewStats.hours.rejectedHours)}
+								loading={loading}
+							/>
+						</div>
 
 					<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mt-3">
 						<div class="mb-2 flex items-center justify-between gap-2">
 							<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">Project distribution by hours</p>
-							<select
-								bind:value={hoursDistMode}
-								class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
-							>
-								<option value="unshipped">Unshipped (incl. pending/approved)</option>
-								<option value="shipped">Shipped but pending (incl. approved)</option>
-								<option value="approved">Approved hours</option>
-							</select>
-						</div>
+								<select
+									bind:value={hoursDistMode}
+									class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
+								>
+									<option value="unshipped">Unshipped (incl. pending/approved)</option>
+									<option value="shipped">Shipped but pending (incl. approved)</option>
+									<option value="approved">Approved hours</option>
+								</select>
+							</div>
 						<div bind:this={hoursDistributionEl} style="height: 220px;"></div>
-					</div>
+						</div>
 
 					<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)] mt-3">
 						<div class="mb-2 flex items-center justify-between gap-2">
 							<p class="text-[11px] font-semibold uppercase tracking-wide text-ds-text-secondary">
-								User distribution by hours
-								{#if userHoursLoading}
-									<span class="ml-1 text-ds-text-secondary">(loading…)</span>
-								{/if}
-							</p>
-							<div class="flex items-center gap-2">
-								{#if funnelEventOptions.length > 0}
+									User distribution by hours
+									{#if userHoursLoading}
+										<span class="ml-1 text-ds-text-secondary">(loading…)</span>
+									{/if}
+								</p>
+								<div class="flex items-center gap-2">
+									{#if funnelEventOptions.length > 0}
+										<select
+											bind:value={selectedUserHoursEvent}
+											class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
+										>
+											<option value="all">All events</option>
+											{#each funnelEventOptions as event}
+												<option value={event.slug}>{event.title}</option>
+											{/each}
+										</select>
+									{/if}
 									<select
-										bind:value={selectedUserHoursEvent}
+										bind:value={userHoursDistMode}
 										class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
 									>
-										<option value="all">All events</option>
-										{#each funnelEventOptions as event}
-											<option value={event.slug}>{event.title}</option>
-										{/each}
+										<option value="tracked">Tracked hours</option>
+										<option value="submitted">Submitted hours</option>
+										<option value="submittedExcludingRejected">Submitted (excl. rejected)</option>
+										<option value="approved">Approved hours</option>
 									</select>
-								{/if}
-								<select
-									bind:value={userHoursDistMode}
-									class="rounded-md border border-ds-border bg-ds-surface px-2 py-1 text-xs text-ds-text"
-								>
-									<option value="tracked">Tracked hours</option>
-									<option value="submitted">Submitted hours</option>
-									<option value="submittedExcludingRejected">Submitted (excl. rejected)</option>
-									<option value="approved">Approved hours</option>
-								</select>
+								</div>
 							</div>
-						</div>
 						<div bind:this={userHoursDistributionEl} style="height: 220px;"></div>
-					</div>
-				{:else}
+						</div>
+					{:else}
 					<div class="rounded-lg border border-ds-border bg-ds-surface p-6 text-center text-ds-text-secondary text-sm">
 						No review-stats data available.
 					</div>
-				{/if}
-			</section>
+					{/if}
+				</section>
 			{/if}
 
 			{#if homeTab === 'signups'}
-			<!-- 7. UTM Sources -->
-			<section>
+				<!-- 7. UTM Sources -->
+				<section>
 				<h2 class="text-xs font-semibold uppercase tracking-wide text-ds-text-secondary mb-3">Referral Sources (UTM)</h2>
-				{#if stats.utm.sources.length > 0}
+					{#if stats.utm.sources.length > 0}
 					<div class="rounded-lg border border-ds-border bg-ds-surface p-4 shadow-[var(--color-ds-shadow)]">
 						<div bind:this={utmEl} style="height: {Math.max(180, stats.utm.sources.length * 38 + 48)}px;"></div>
-					</div>
-				{:else}
+						</div>
+					{:else}
 					<div class="rounded-lg border border-ds-border bg-ds-surface p-6 text-center text-ds-text-secondary text-sm">
 						No UTM data recorded yet.
 					</div>
-				{/if}
-			</section>
+					{/if}
+				</section>
 
-			<!-- 8. Tickets Bought per Event -->
-			{#if stats.signups.qualification.length > 0}
-			<section>
+				<!-- 8. Tickets Bought per Event -->
+				{#if stats.signups.qualification.length > 0}
+					<section>
 				<div class="mb-2 flex items-center justify-between gap-2">
 					<h2 class="text-xs font-semibold uppercase tracking-wide text-ds-text-secondary">Tickets Bought by Event</h2>
-					<button
-						onclick={() => {
-							const rows = [...(stats?.signups.qualification ?? [])]
-								.sort((a, b) => a.title.localeCompare(b.title))
-								.map(e => `${e.title}\t${e.boughtTicket}`)
-								.join('\n');
-							navigator.clipboard.writeText(`Event\tTickets Bought\n${rows}`);
-						}}
-						class="rounded-md border border-ds-border bg-ds-surface px-2.5 py-1 text-[11px] text-ds-text-secondary hover:text-ds-text hover:bg-ds-surface-raised transition-colors cursor-pointer"
-					>Copy</button>
-				</div>
+							<button
+								onclick={() => {
+									const rows = [...stats?.signups.qualification ?? []].sort((a, b) => a.title.localeCompare(b.title)).map((e) => `${e.title}\t${e.boughtTicket}`).join('\n');
+
+									navigator.clipboard.writeText(`Event\tTickets Bought\n${rows}`);
+								}}
+								class="rounded-md border border-ds-border bg-ds-surface px-2.5 py-1 text-[11px] text-ds-text-secondary hover:text-ds-text hover:bg-ds-surface-raised transition-colors cursor-pointer"
+							>Copy</button>
+						</div>
 				<div class="rounded-lg border border-ds-border bg-ds-surface shadow-[var(--color-ds-shadow)] overflow-hidden">
-					<table class="w-full text-sm">
-						<thead>
+							<table class="w-full text-sm">
+								<thead>
 							<tr class="border-b border-ds-border text-ds-text-secondary text-[11px] uppercase tracking-wide">
-								<th class="text-left px-4 py-2.5">Event</th>
-								<th class="text-right px-4 py-2.5 w-32">Tickets Bought</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each [...stats.signups.qualification].sort((a, b) => a.title.localeCompare(b.title)) as event}
-							<tr class="border-b border-ds-border last:border-b-0">
-								<td class="px-4 py-2.5 text-ds-text">{event.title}</td>
+										<th class="text-left px-4 py-2.5">Event</th>
+										<th class="text-right px-4 py-2.5 w-32">Tickets Bought</th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each [...stats.signups.qualification].sort((a, b) => a.title.localeCompare(b.title)) as event}
+										<tr class="border-b border-ds-border last:border-b-0">
+											<td class="px-4 py-2.5 text-ds-text">{event.title}</td>
 								<td class="px-4 py-2.5 text-right font-mono font-bold text-ds-text">{formatCount(event.boughtTicket)}</td>
-							</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			</section>
-			{/if}
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					</section>
+				{/if}
 
 			{/if}
 

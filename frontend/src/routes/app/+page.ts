@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types';
-import { api } from '$lib/api';
+import { api } from '#lib/api/index.ts';
 
 // Fetch community events up-front so the page can decide at mount whether to
 // render the community-events column at all — it's hidden when there are none.

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import HackatimeLinkButton from '$lib/components/HackatimeLinkButton.svelte';
-	import { api, type components } from '$lib/api';
-	import { FormField, FormTextarea, FormSelect, FileUpload, FormCard, FormError, FormSubmitButton } from '$lib/components/form';
-	import { invalidateAllProjectCaches } from '$lib/store/projectDetailCache';
-	import { userStore } from '$lib/store/userCache';
-	import BackButton from '$lib/components/BackButton.svelte';
+	import HackatimeLinkButton from '#lib/components/HackatimeLinkButton.svelte';
+	import { api, type components } from '#lib/api/index.ts';
+	import { FormField, FormTextarea, FormSelect, FileUpload, FormCard, FormError, FormSubmitButton } from '#lib/components/form/index.ts';
+	import { invalidateAllProjectCaches } from '#lib/store/projectDetailCache.ts';
+	import { userStore } from '#lib/store/userCache.ts';
+	import BackButton from '#lib/components/BackButton.svelte';
 
 	type ProjectType = components['schemas']['CreateProjectDto']['projectType'];
 
@@ -55,7 +55,7 @@
 			},
 		});
 
-		if (data) {
+		if (data && 'projectId' in data) {
 			// Invalidate all caches since we created a new project
 			invalidateAllProjectCaches();
 			goto(`/app/projects/${data.projectId}`);

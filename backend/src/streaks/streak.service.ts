@@ -76,7 +76,12 @@ export class StreakService {
       },
     });
     if (!user) {
-      return { currentStreak: 0, longestStreak: 0, todaySeconds: 0, yesterdaySeconds: 0 };
+      return {
+        currentStreak: 0,
+        longestStreak: 0,
+        todaySeconds: 0,
+        yesterdaySeconds: 0,
+      };
     }
 
     const tz = user.timezone ?? 'UTC';
@@ -267,6 +272,7 @@ export class StreakService {
         results.push({ userId, daysWritten });
         totalDaysWritten += daysWritten;
       } catch (err) {
+        // oxlint-disable-next-line typescript/no-base-to-string -- non-Error throwables are logged as-is
         const msg = err instanceof Error ? err.message : String(err);
         this.logger.warn(`Backfill failed for user ${userId}: ${msg}`);
         results.push({ userId, daysWritten: 0, error: msg });
@@ -295,7 +301,11 @@ export class StreakService {
   private async extendStreakTo(userId: number, T: string): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { userId },
-      select: { currentStreak: true, longestStreak: true, lastActiveDate: true },
+      select: {
+        currentStreak: true,
+        longestStreak: true,
+        lastActiveDate: true,
+      },
     });
     if (!user) return;
 
@@ -309,8 +319,7 @@ export class StreakService {
       const lastMs = L.getTime();
       if (lastMs === targetMs) return;
       if (lastMs > targetMs) return;
-      nextStreak =
-        lastMs === targetMs - DAY_MS ? user.currentStreak + 1 : 1;
+      nextStreak = lastMs === targetMs - DAY_MS ? user.currentStreak + 1 : 1;
     }
 
     await this.prisma.user.update({
@@ -360,7 +369,10 @@ export class StreakService {
 
     const newSeconds = Math.max(existing.seconds, incomingInt);
     const newQualified = newSeconds >= QUALIFY_SECONDS;
-    if (existing.seconds === newSeconds && existing.qualified === newQualified) {
+    if (
+      existing.seconds === newSeconds &&
+      existing.qualified === newQualified
+    ) {
       return { qualified: newQualified };
     }
 
@@ -423,9 +435,11 @@ export class StreakService {
    * user is already qualified for today's local bucket (the streak can't
    * change again until tomorrow's local midnight).
    */
-  async refreshUserActivity(
-    userId: number,
-  ): Promise<{ currentStreak: number; longestStreak: number; refreshed: boolean }> {
+  async refreshUserActivity(userId: number): Promise<{
+    currentStreak: number;
+    longestStreak: number;
+    refreshed: boolean;
+  }> {
     const user = await this.prisma.user.findUnique({
       where: { userId },
       select: {
@@ -467,6 +481,7 @@ export class StreakService {
         refreshed: true,
       };
     } catch (err) {
+      // oxlint-disable-next-line typescript/no-base-to-string -- non-Error throwables are logged as-is
       const msg = err instanceof Error ? err.message : String(err);
       this.logger.warn(`Refresh failed for user ${userId}: ${msg}`);
       return {
@@ -487,9 +502,11 @@ export class StreakService {
    * most recent sync, which the hourly cron and the per-page-load refresh
    * keep current. Returns 0 seconds when no row exists yet.
    */
-  async getTodayProgress(
-    userId: number,
-  ): Promise<{ todaySeconds: number; qualified: boolean; qualifyingSeconds: number }> {
+  async getTodayProgress(userId: number): Promise<{
+    todaySeconds: number;
+    qualified: boolean;
+    qualifyingSeconds: number;
+  }> {
     const user = await this.prisma.user.findUnique({
       where: { userId },
       select: { timezone: true },
@@ -541,7 +558,7 @@ export class StreakService {
 
     const decayed = pool
       .map((u) => ({
-        displayName: u.slackUsername!,
+        displayName: u.slackUsername,
         currentStreak: this.applyLazyDecay({
           currentStreak: u.currentStreak,
           lastActiveDate: u.lastActiveDate,

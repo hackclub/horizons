@@ -8,8 +8,8 @@
 		currentDetail,
 		inboxOpen,
 		tagAnnouncement,
-	} from '$lib/store/announcementsCache';
-	import { homeExiting } from '$lib/store/homeExiting';
+	} from '#lib/store/announcementsCache.ts';
+	import { homeExiting } from '#lib/store/homeExiting.ts';
 	import AnnouncementsModal from './AnnouncementsModal.svelte';
 	import AnnouncementTag from './AnnouncementTag.svelte';
 

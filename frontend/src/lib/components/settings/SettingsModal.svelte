@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { scale } from 'svelte/transition';
 	import { backOut, cubicOut } from 'svelte/easing';
-	import { api } from '$lib/api';
+	import { api } from '#lib/api/index.ts';
 	import {
 		settings,
 		type PerfMode,
 		type RenderMode,
 		type SettingsTab,
-	} from '$lib/store/settingsCache';
-	import { invalidateAllProjectCaches } from '$lib/store/projectDetailCache';
-	import HackatimeLinkButton from '$lib/components/HackatimeLinkButton.svelte';
+	} from '#lib/store/settingsCache.ts';
+	import { invalidateAllProjectCaches } from '#lib/store/projectDetailCache.ts';
+	import HackatimeLinkButton from '#lib/components/HackatimeLinkButton.svelte';
 	import Toggle from './Toggle.svelte';
 
 	interface Props {

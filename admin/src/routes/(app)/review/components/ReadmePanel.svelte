@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { renderMarkdown } from '$lib/markdown';
-	import { Skeleton } from '$lib/components';
+	import { renderMarkdown } from '#lib/markdown.ts';
+	import { Skeleton } from '#lib/components/index.ts';
 
 	interface Props {
 		markdown: string;

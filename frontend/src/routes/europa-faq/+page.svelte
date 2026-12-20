@@ -1,10 +1,10 @@
 <script lang="ts">
-	import FAQ from '$lib/components/FAQ.svelte';
-	import BG from '$lib/components/BG.svelte';
-	import BackButton from '$lib/components/BackButton.svelte';
-	import CircleIn from '$lib/components/anim/CircleIn.svelte';
+	import FAQ from '#lib/components/FAQ.svelte';
+	import BG from '#lib/components/BG.svelte';
+	import BackButton from '#lib/components/BackButton.svelte';
+	import CircleIn from '#lib/components/anim/CircleIn.svelte';
 	import { goto } from '$app/navigation';
-	import { api } from '$lib/api';
+	import { api } from '#lib/api/index.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 
@@ -58,7 +58,7 @@
 		}
 
 		api.GET('/api/user/auth/me').then(response => {
-			if (response.data && response.data.hcaId) {
+			if ((response.data as { hcaId?: string } | undefined)?.hcaId) {
 				isAuthed = true;
 			}
 		});

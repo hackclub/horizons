@@ -1,0 +1,13 @@
+[install]
+# 4 days, matches the old pnpm minimumReleaseAge
+minimumReleaseAge = 345600
+# sveltekit 3 needs typescript >=7.1, whose only stable release (7.1.2) landed 2026-12-17
+# the platform binaries must be listed too or bun resolves them to an older version
+minimumReleaseAgeExcludes = [
+  "typescript",
+  "@typescript/typescript-darwin-arm64",
+  "@typescript/typescript-darwin-x64",
+  "@typescript/typescript-linux-arm64",
+  "@typescript/typescript-linux-x64",
+  "@typescript/typescript-win32-x64",
+]

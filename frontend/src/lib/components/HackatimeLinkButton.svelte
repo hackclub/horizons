@@ -1,7 +1,7 @@
 <script lang="ts">
-	import hackatimeIcon from '$lib/assets/icons/hackatime.svg';
-	import { api } from '$lib/api';
-	import { invalidateAllProjectCaches } from '$lib/store/projectDetailCache';
+	import hackatimeIcon from '#lib/assets/icons/hackatime.svg';
+	import { api } from '#lib/api/index.ts';
+	import { invalidateAllProjectCaches } from '#lib/store/projectDetailCache.ts';
 
 	let { linked = $bindable(false), variant = 'default' }: { linked?: boolean; variant?: 'default' | 'card' } = $props();
 

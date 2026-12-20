@@ -21,7 +21,57 @@ import { HackatimeService } from '../hackatime/hackatime.service';
 import { SlackService } from '../slack/slack.service';
 import { BalanceService } from '../balance/balance.service';
 import { AUDIT_ACTIONS } from '../submission-approval/audit-actions';
-import { calculateAge, isAgedOut } from '../utils/age';
+import { isAgedOut } from '../utils/age';
+import { Prisma, Submission } from '../../generated/prisma/client';
+
+type UserScopedSubmission<T> = Omit<
+  T,
+  | 'reviewPassed'
+  | 'silentReject'
+  | 'pendingSendEmail'
+  | 'finalizedAt'
+  | 'reviewedBy'
+  | 'airtableRecId'
+  | 'reviewerAnalysis'
+  | 'aiHours'
+  | 'aiReductionApplied'
+  | 'sentToAdminAt'
+  | 'sentToAdminById'
+  | 'sentToAdminNote'
+> & { verifyingHours: boolean };
+
+interface SubmissionInternalFields {
+  hoursJustification?: string | null;
+  pendingSendEmail?: unknown;
+  finalizedAt?: unknown;
+  reviewedBy?: unknown;
+  airtableRecId?: unknown;
+  reviewerAnalysis?: unknown;
+  aiHours?: unknown;
+  aiReductionApplied?: unknown;
+  sentToAdminAt?: unknown;
+  sentToAdminById?: unknown;
+  sentToAdminNote?: unknown;
+}
+
+type HackatimeProjectEntry =
+  | string
+  | { name?: string; projectName?: string; total_duration?: number };
+
+type HackatimeProjectsResponse =
+  | HackatimeProjectEntry[]
+  | {
+      projects?: HackatimeProjectEntry[];
+      name?: string;
+      projectName?: string;
+      total_duration?: number;
+    };
+
+interface HackatimeStatsResponse {
+  data?: {
+    projects?: { name?: string; total_seconds?: number }[];
+  };
+}
 
 @Injectable()
 export class ProjectsService {
@@ -54,16 +104,16 @@ export class ProjectsService {
     | 'joeOutcomeRecordedAt'
   > {
     const {
-      hoursJustification,
-      adminComment,
-      joeProjectId,
-      joeFraudPassed,
-      joeFraudReviewedAt,
-      joeTrustScore,
-      joeJustification,
-      joeOutcomeStatus,
-      joeOutcomeReason,
-      joeOutcomeRecordedAt,
+      hoursJustification: _hj,
+      adminComment: _ac,
+      joeProjectId: _jp,
+      joeFraudPassed: _jf,
+      joeFraudReviewedAt: _jfr,
+      joeTrustScore: _jt,
+      joeJustification: _jj,
+      joeOutcomeStatus: _jos,
+      joeOutcomeReason: _jor,
+      joeOutcomeRecordedAt: _jora,
       ...rest
     } = obj;
     return rest;
@@ -80,23 +130,7 @@ export class ProjectsService {
       silentReject: boolean;
       reviewPassed: boolean | null;
     },
-  >(
-    submission: T,
-  ): Omit<
-    T,
-    | 'reviewPassed'
-    | 'silentReject'
-    | 'pendingSendEmail'
-    | 'finalizedAt'
-    | 'reviewedBy'
-    | 'airtableRecId'
-    | 'reviewerAnalysis'
-    | 'aiHours'
-    | 'aiReductionApplied'
-    | 'sentToAdminAt'
-    | 'sentToAdminById'
-    | 'sentToAdminNote'
-  > & { verifyingHours: boolean } {
+  >(submission: T): UserScopedSubmission<T> {
     const {
       reviewPassed: _rp,
       silentReject: _sr,
@@ -113,7 +147,7 @@ export class ProjectsService {
       sentToAdminById: _sb,
       sentToAdminNote: _sn,
       ...rest
-    } = submission as any;
+    } = submission as T & SubmissionInternalFields;
     const approvalStatus = submission.silentReject
       ? 'pending'
       : submission.approvalStatus;
@@ -150,11 +184,11 @@ export class ProjectsService {
    */
   private scopeProjectForUser<T extends Record<string, any>>(project: T) {
     const stripped = this.excludeAdminFields(project);
-    const submissions = (project as any).submissions;
+    const submissions: unknown = project.submissions;
     if (Array.isArray(submissions)) {
-      (stripped as any).submissions = submissions.map((s) =>
-        this.scopeSubmissionForUser(s),
-      );
+      (stripped as Record<string, unknown>).submissions = (
+        submissions as Submission[]
+      ).map((s) => this.scopeSubmissionForUser(s));
     }
     return stripped;
   }
@@ -164,11 +198,13 @@ export class ProjectsService {
    * (`<@U…>`) in `hoursJustification` to `@<displayName>` so the user-facing
    * UI doesn't show raw mention IDs.
    */
-  private async renderSubmissionMentions(scopedProject: any): Promise<void> {
+  private async renderSubmissionMentions(scopedProject: {
+    submissions?: { hoursJustification?: string | null }[];
+  }): Promise<void> {
     const submissions = scopedProject?.submissions;
     if (!Array.isArray(submissions)) return;
     await Promise.all(
-      submissions.map(async (s: any) => {
+      submissions.map(async (s) => {
         if (s?.hoursJustification) {
           s.hoursJustification = await this.slackService.renderMentionsAsText(
             s.hoursJustification,
@@ -253,9 +289,7 @@ export class ProjectsService {
       });
 
       if (project.repoUrl) {
-        this.manifestService
-          .createDraft(project.repoUrl)
-          .catch(() => {});
+        this.manifestService.createDraft(project.repoUrl).catch(() => {});
       }
 
       if (existingProjectsCount === 0) {
@@ -626,7 +660,9 @@ export class ProjectsService {
       });
     }
 
-    const projectUpdateData: any = { nowHackatimeHours: recalculatedHours };
+    const projectUpdateData: Prisma.ProjectUpdateInput = {
+      nowHackatimeHours: recalculatedHours,
+    };
     // Reset fraud state only when starting fresh — prior approved, or
     // reviewer-rejected with new hours. Reviewer-rejected-no-new-hours reuses
     // the prior outcome; pre-determined fraud must preserve its failing state.
@@ -763,7 +799,7 @@ export class ProjectsService {
 
     const text = `:arrows_counterclockwise: ${reviewerLabel} — *${input.submitterName}* reshipped <${projectUrl}|${input.projectTitle}> after your rejection. It's back in the review queue.`;
 
-    const blocks: any[] = [
+    const blocks = [
       {
         type: 'section',
         text: { type: 'mrkdwn', text },
@@ -880,7 +916,7 @@ export class ProjectsService {
       );
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.ProjectUpdateInput = {};
     if (updateProjectDto.projectTitle !== undefined) {
       updateData.projectTitle = updateProjectDto.projectTitle;
     }
@@ -923,9 +959,7 @@ export class ProjectsService {
       updatedProject.repoUrl &&
       updatedProject.repoUrl !== project.repoUrl
     ) {
-      this.manifestService
-        .createDraft(updatedProject.repoUrl)
-        .catch(() => {});
+      this.manifestService.createDraft(updatedProject.repoUrl).catch(() => {});
     }
 
     return {
@@ -1176,11 +1210,11 @@ export class ProjectsService {
       throw new BadRequestException('Failed to fetch hackatime projects');
     }
 
-    const rawData = await response.json();
+    const rawData = (await response.json()) as HackatimeProjectsResponse;
     const availableProjectNames = new Set<string>();
     const projectsMap = new Map<string, number>();
 
-    const addProject = (entry: any) => {
+    const addProject = (entry: HackatimeProjectEntry) => {
       if (typeof entry === 'string') {
         availableProjectNames.add(entry);
         if (!projectsMap.has(entry)) {
@@ -1243,7 +1277,7 @@ export class ProjectsService {
       });
 
       if (response.ok) {
-        const responseData = await response.json();
+        const responseData = (await response.json()) as HackatimeStatsResponse;
         const projects = responseData?.data?.projects;
 
         if (projects && Array.isArray(projects)) {
@@ -1265,7 +1299,6 @@ export class ProjectsService {
 
     return durationsMap;
   }
-
 
   async getApprovedProjects() {
     const projects = await this.prisma.project.findMany({

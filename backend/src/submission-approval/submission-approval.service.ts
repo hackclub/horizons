@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { AirtableService } from '../airtable/airtable.service';
 import { SlackService } from '../slack/slack.service';
@@ -14,11 +18,13 @@ function describeDetermination(
   isSilent: boolean,
 ): string {
   if (newStatus === 'approved') {
-    if (fraudRaw === null) return 'approved: fraud gate disabled, passed review';
+    if (fraudRaw === null)
+      return 'approved: fraud gate disabled, passed review';
     return 'approved: passed fraud and passed review';
   }
   if (isSilent) {
-    if (reviewPassed === true) return 'rejected (silent): failed fraud, passed review';
+    if (reviewPassed === true)
+      return 'rejected (silent): failed fraud, passed review';
     if (reviewPassed === false) return 'rejected (silent): failed both gates';
     return 'rejected (silent): failed fraud before review';
   }
@@ -398,10 +404,11 @@ export class SubmissionApprovalService {
       );
     }
 
-    const effective = {
-      ...dto,
-      ...(fullJustification ? { hoursJustification: fullJustification } : {}),
-    };
+    const effective = Object.assign(
+      {},
+      dto,
+      fullJustification ? { hoursJustification: fullJustification } : {},
+    );
 
     await this.syncProjectData(submission, effective);
     if (submission.airtableRecId) {
@@ -473,7 +480,7 @@ export class SubmissionApprovalService {
         changes: {
           previousStatus: oldStatus,
           override: true,
-        } as any,
+        },
       },
     });
 
@@ -560,7 +567,7 @@ export class SubmissionApprovalService {
           action: AUDIT_ACTIONS.superadminOverride,
           newStatus,
           approvedHours: submission.approvedHours ?? null,
-          changes: { airtableDeleted: true } as any,
+          changes: { airtableDeleted: true },
         },
       });
     }
@@ -729,7 +736,10 @@ export class SubmissionApprovalService {
     // CAS: only the first caller wins the pending → terminal transition.
     const finalizedAt = new Date();
     const result = await this.prisma.submission.updateMany({
-      where: { submissionId: submission.submissionId, approvalStatus: 'pending' },
+      where: {
+        submissionId: submission.submissionId,
+        approvalStatus: 'pending',
+      },
       data: {
         approvalStatus: newStatus,
         silentReject: isSilent,

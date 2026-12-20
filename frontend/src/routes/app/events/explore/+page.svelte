@@ -2,17 +2,17 @@
 	import { tick, onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { api } from '$lib/api';
-	import yaml from 'js-yaml';
-	import type { EventConfig } from '$lib/events/types';
-	import eventsRaw from '$lib/events/events.yaml?raw';
-	import InputPrompt from '$lib/components/InputPrompt.svelte';
-	import TurbulentImage from '$lib/components/TurbulentImage.svelte';
-	import { createListNav } from '$lib/nav/wasd.svelte';
-	import type { components } from '$lib/api';
-	import { EXIT_DURATION } from '$lib';
-	import BackButton from '$lib/components/BackButton.svelte';
-	import { setCachedPinnedEvent, clearCachedPinnedEvent } from '$lib/store/pinnedEventCache';
+	import { api } from '#lib/api/index.ts';
+	import * as yaml from 'js-yaml';
+	import type { EventConfig } from '#lib/events/types.ts';
+	import eventsRaw from '#lib/events/events.yaml?raw';
+	import InputPrompt from '#lib/components/InputPrompt.svelte';
+	import TurbulentImage from '#lib/components/TurbulentImage.svelte';
+	import { createListNav } from '#lib/nav/wasd.svelte.ts';
+	import type { components } from '#lib/api/index.ts';
+	import { EXIT_DURATION } from '#lib';
+	import BackButton from '#lib/components/BackButton.svelte';
+	import { setCachedPinnedEvent, clearCachedPinnedEvent } from '#lib/store/pinnedEventCache.ts';
 
 	type EventResponse = components['schemas']['EventResponse'];
 

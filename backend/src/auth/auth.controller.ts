@@ -12,7 +12,6 @@ import { AuthService } from './auth.service';
 import { Public } from './public.decorator';
 import {
   AuthUrlResponse,
-  AuthCallbackResponse,
   LogoutResponse,
   CompleteOnboardingResponse,
   OnboardingStatusResponse,
@@ -36,15 +35,20 @@ export class AuthController {
   @ApiQuery({ name: 'utm_source', required: false })
   @ApiQuery({ name: 'redirect', required: false })
   @ApiOkResponse({ type: AuthUrlResponse })
-  async getAuthUrl(
+  getAuthUrl(
     @Query('referralCode') referralCode?: string,
     @Query('email') email?: string,
     @Query('utm_source') utmSource?: string,
     @Query('redirect') redirect?: string,
-  ): Promise<AuthUrlResponse> {
+  ): AuthUrlResponse {
     // `redirect` rides in the signed state and the callback enforces
     // relative-paths-only, so a tampered value can't leave the origin.
-    return this.authService.getAuthUrl(email, referralCode, redirect, utmSource);
+    return this.authService.getAuthUrl(
+      email,
+      referralCode,
+      redirect,
+      utmSource,
+    );
   }
 
   @Get('callback')
@@ -105,13 +109,15 @@ export class AuthController {
   @SkipThrottle()
   @ApiOperation({ summary: 'Get current user' })
   async getCurrentUser(@Req() req: Request) {
-    return this.authService.getCurrentUser(req.cookies.sessionId);
+    return this.authService.getCurrentUser(
+      (req.cookies as { sessionId?: string }).sessionId,
+    );
   }
 
   @Post('verify-session')
   @ApiOperation({ summary: 'Verify current session' })
   async verifySession(@Req() req: Request) {
-    const sessionId = req.cookies.sessionId;
+    const sessionId = (req.cookies as { sessionId?: string }).sessionId;
     return this.authService.getCurrentUser(sessionId);
   }
 
@@ -122,7 +128,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<LogoutResponse> {
-    const sessionId = req.cookies.sessionId;
+    const sessionId = (req.cookies as { sessionId?: string }).sessionId;
 
     const cookieOptions = {
       httpOnly: true,
@@ -194,12 +200,15 @@ export class AuthController {
   @ApiOkResponse({ type: AuthUrlResponse })
   @ApiBody({
     required: false,
-    schema: { type: 'object', properties: { redirectPath: { type: 'string' } } },
+    schema: {
+      type: 'object',
+      properties: { redirectPath: { type: 'string' } },
+    },
   })
-  async syncHcaData(
+  syncHcaData(
     @Req() req: Request,
     @Body() body: { redirectPath?: string },
-  ): Promise<AuthUrlResponse> {
+  ): AuthUrlResponse {
     return this.authService.getAuthUrl(
       req.user.email,
       undefined,

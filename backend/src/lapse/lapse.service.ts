@@ -35,6 +35,12 @@ interface LapseApiUser {
   displayName: string;
 }
 
+interface LapseApiEnvelope<T> {
+  ok: boolean;
+  data?: T;
+  error?: string;
+}
+
 export interface ProjectLapsesResult {
   lapseUser: LapseApiUser | null;
   timelapses: {
@@ -70,15 +76,17 @@ export class LapseService implements OnModuleInit {
     }
   }
 
-  private async lapseFetch(
+  private async lapseFetch<T>(
     path: string,
     params: Record<string, string>,
-  ): Promise<{ ok: boolean; data?: any; error?: string }> {
+  ): Promise<{ ok: boolean; data?: T; error?: string }> {
     const url = `${LAPSE_API_BASE}${path}?${new URLSearchParams(params)}`;
     const response = await fetch(url, {
       headers: { Authorization: `Bearer ${this.token}` },
     });
-    const body = await response.json().catch(() => null);
+    const body = (await response
+      .json()
+      .catch(() => null)) as LapseApiEnvelope<T> | null;
     if (!response.ok || !body?.ok) {
       this.logger.warn(
         `Lapse API error (${response.status}) for ${path}: ${JSON.stringify(body)}`,
@@ -123,7 +131,9 @@ export class LapseService implements OnModuleInit {
     }
 
     try {
-      const userRes = await this.lapseFetch('/user/query', {
+      const userRes = await this.lapseFetch<{
+        user: LapseApiUser | null;
+      }>('/user/query', {
         hackatimeId: String(hackatimeId),
       });
       if (!userRes.ok) return { ...empty, error: userRes.error };
@@ -131,7 +141,9 @@ export class LapseService implements OnModuleInit {
       const lapseUser: LapseApiUser | null = userRes.data?.user ?? null;
       if (!lapseUser) return empty;
 
-      const timelapsesRes = await this.lapseFetch('/timelapse/findByUser', {
+      const timelapsesRes = await this.lapseFetch<{
+        timelapses: LapseApiTimelapse[];
+      }>('/timelapse/findByUser', {
         user: lapseUser.id,
       });
       if (!timelapsesRes.ok) {
@@ -167,7 +179,10 @@ export class LapseService implements OnModuleInit {
         otherTimelapseCount: all.length - matched.length,
       };
     } catch (error) {
-      this.logger.error(`Lapse fetch failed for project ${projectId}: ${error}`);
+      this.logger.error(
+        // oxlint-disable-next-line typescript/no-base-to-string -- non-Error throwables are logged as-is
+        `Lapse fetch failed for project ${projectId}: ${String(error)}`,
+      );
       return { ...empty, error: 'Failed to reach Lapse API' };
     }
   }

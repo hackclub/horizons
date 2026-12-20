@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 type Theme = 'dark' | 'light';
 
@@ -23,5 +23,5 @@ if (browser) {
 }
 
 export function toggleTheme() {
-	theme.update((current) => (current === 'dark' ? 'light' : 'dark'));
+	theme.update((current) => current === 'dark' ? 'light' : 'dark');
 }

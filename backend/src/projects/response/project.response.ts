@@ -85,7 +85,10 @@ export class ProjectResponse {
   @ApiPropertyOptional({ description: 'Current tracked Hackatime hours' })
   nowHackatimeHours: number | null;
 
-  @ApiProperty({ description: 'Linked Hackatime project names', type: [String] })
+  @ApiProperty({
+    description: 'Linked Hackatime project names',
+    type: [String],
+  })
   nowHackatimeProjects: string[];
 
   @ApiProperty({ description: 'Whether the project is locked for editing' })

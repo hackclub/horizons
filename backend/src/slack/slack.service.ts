@@ -14,6 +14,34 @@ interface SlackMessageBlock {
   border?: number;
 }
 
+interface SlackUser {
+  id?: string;
+  name?: string;
+  tz?: string;
+  tz_label?: string;
+  profile?: {
+    email?: string;
+    display_name?: string;
+    real_name?: string;
+  };
+}
+
+interface SlackApiResponse {
+  ok: boolean;
+  error?: string;
+  user?: SlackUser;
+  channel?: { id: string };
+  channels?: Array<{ id?: string }>;
+  errors?: Array<{ user?: string; error?: string }>;
+  response_metadata?: { next_cursor?: string };
+}
+
+interface SlackPostMessagePayload {
+  channel: string;
+  text: string;
+  blocks?: SlackMessageBlock[];
+}
+
 @Injectable()
 export class SlackService {
   private botToken: string;
@@ -45,7 +73,7 @@ export class SlackService {
         },
       );
 
-      const data = await response.json();
+      const data = (await response.json()) as SlackApiResponse;
 
       if (!data.ok) {
         console.error('Failed to fetch Slack user info:', data.error);
@@ -78,7 +106,7 @@ export class SlackService {
         },
       );
 
-      const data = await response.json();
+      const data = (await response.json()) as SlackApiResponse;
 
       if (!data.ok) {
         if (data.error === 'users_not_found') {
@@ -102,9 +130,7 @@ export class SlackService {
     }
   }
 
-  async getSlackUserInfo(
-    slackUserId: string,
-  ): Promise<{
+  async getSlackUserInfo(slackUserId: string): Promise<{
     displayName: string;
     email: string | null;
     tz: string | null;
@@ -126,7 +152,7 @@ export class SlackService {
         },
       );
 
-      const data = await response.json();
+      const data = (await response.json()) as SlackApiResponse;
 
       if (!data.ok) {
         console.error('Failed to fetch Slack user info:', data.error);
@@ -141,7 +167,8 @@ export class SlackService {
           'Unknown',
         email: data.user?.profile?.email || null,
         tz: typeof data.user?.tz === 'string' ? data.user.tz : null,
-        tzLabel: typeof data.user?.tz_label === 'string' ? data.user.tz_label : null,
+        tzLabel:
+          typeof data.user?.tz_label === 'string' ? data.user.tz_label : null,
       };
     } catch (error) {
       console.error('Error fetching Slack user info:', error);
@@ -171,7 +198,7 @@ export class SlackService {
         },
       );
 
-      const data = await response.json();
+      const data = (await response.json()) as SlackApiResponse;
 
       if (!data.ok) {
         console.error('Failed to fetch Slack display name:', data.error);
@@ -240,9 +267,7 @@ export class SlackService {
     return name;
   }
 
-  async getDisplayNames(
-    slackUserIds: string[],
-  ): Promise<Map<string, string>> {
+  async getDisplayNames(slackUserIds: string[]): Promise<Map<string, string>> {
     const map = new Map<string, string>();
     if (slackUserIds.length === 0) return map;
 
@@ -307,7 +332,7 @@ export class SlackService {
     if (matches.length === 0) return text;
     const ids = Array.from(new Set(matches.map((m) => m[1])));
     const names = await this.getDisplayNames(ids);
-    return text.replace(/<@([A-Z0-9]+)>/g, (full, id) => {
+    return text.replace(/<@([A-Z0-9]+)>/g, (full: string, id: string) => {
       const name = names.get(id);
       return name ? `@${name}` : full;
     });
@@ -339,7 +364,7 @@ export class SlackService {
           },
         );
 
-        const data = await response.json();
+        const data = (await response.json()) as SlackApiResponse;
         if (!data.ok) {
           console.error(
             `Failed to fetch user.conversations for ${slackUserId}:`,
@@ -376,16 +401,19 @@ export class SlackService {
     }
 
     try {
-      const response = await fetch('https://slack.com/api/conversations.invite', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${this.botToken}`,
-          'Content-Type': 'application/json',
+      const response = await fetch(
+        'https://slack.com/api/conversations.invite',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${this.botToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ channel: channelId, users: slackUserId }),
         },
-        body: JSON.stringify({ channel: channelId, users: slackUserId }),
-      });
+      );
 
-      const data = await response.json();
+      const data = (await response.json()) as SlackApiResponse;
 
       if (data.ok) {
         return { success: true, alreadyInChannel: false };
@@ -443,13 +471,16 @@ export class SlackService {
         body: JSON.stringify({ channel: channelId, user: slackUserId }),
       });
 
-      const data = await response.json();
+      const data = (await response.json()) as SlackApiResponse;
 
       if (data.ok) {
         return { success: true, notInChannel: false };
       }
 
-      if (data.error === 'not_in_channel' || data.error === 'user_not_in_channel') {
+      if (
+        data.error === 'not_in_channel' ||
+        data.error === 'user_not_in_channel'
+      ) {
         return { success: true, notInChannel: true };
       }
 
@@ -492,7 +523,10 @@ export class SlackService {
     }
 
     try {
-      const payload: any = { channel: channelId, text: message };
+      const payload: SlackPostMessagePayload = {
+        channel: channelId,
+        text: message,
+      };
       if (blocks) payload.blocks = blocks;
 
       const response = await fetch('https://slack.com/api/chat.postMessage', {
@@ -503,12 +537,9 @@ export class SlackService {
         },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
+      const data = (await response.json()) as SlackApiResponse;
       if (!data.ok) {
-        console.error(
-          `Failed to post to channel ${channelId}:`,
-          data.error,
-        );
+        console.error(`Failed to post to channel ${channelId}:`, data.error);
         return { success: false, error: data.error };
       }
       return { success: true };
@@ -560,7 +591,7 @@ export class SlackService {
         },
       );
 
-      const openData = await openResponse.json();
+      const openData = (await openResponse.json()) as SlackApiResponse;
 
       if (!openData.ok) {
         console.error('Failed to open DM channel:', openData.error);
@@ -569,7 +600,7 @@ export class SlackService {
 
       const channelId = openData.channel.id;
 
-      const messagePayload: any = {
+      const messagePayload: SlackPostMessagePayload = {
         channel: channelId,
         text: message,
       };
@@ -590,7 +621,7 @@ export class SlackService {
         },
       );
 
-      const messageData = await messageResponse.json();
+      const messageData = (await messageResponse.json()) as SlackApiResponse;
 
       if (!messageData.ok) {
         console.error('Failed to send Slack message:', messageData.error);
@@ -626,7 +657,8 @@ export class SlackService {
       return { success: false, error: 'User has no linked Slack account' };
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'https://horizons.hackclub.com';
+    const frontendUrl =
+      process.env.FRONTEND_URL || 'https://horizons.hackclub.com';
     const baseUrl = /^https?:\/\//.test(frontendUrl)
       ? frontendUrl
       : `https://${frontendUrl}`;

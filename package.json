@@ -1,26 +1,25 @@
 {
   "name": "horizon",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
   "scripts": {
-    "dev": "concurrently -n \"GATEWAY,UNIFIED-API,UI,ADMIN\" -c \"cyan,magenta,yellow,green\" \"pnpm --filter gateway dev\" \"pnpm --filter backend dev\" \"pnpm --filter frontend dev\" \"pnpm --filter admin dev\"",
-    "build": "pnpm -r build",
-    "clean": "pnpm -r clean"
+    "dev": "concurrently -n \"GATEWAY,UNIFIED-API,UI,ADMIN\" -c \"cyan,magenta,yellow,green\" \"bun --filter gateway dev\" \"bun --filter backend dev\" \"bun --filter frontend dev\" \"bun --filter admin dev\"",
+    "build": "bun --filter '*' build"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^10.1.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^6"
   },
-  "dependencies": {
-    "pnpm": "^10.33.0",
-    "prisma": "^7.6.0"
+  "packageManager": "bun@1.5.0",
+  "overrides": {
+    "effect": "^3.22.1",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.10"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "packageManager": "pnpm@10.19.0",
   "workspaces": [
     "frontend",
+    "admin",
     "backend",
     "gateway"
   ]

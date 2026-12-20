@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { base } from '$app/paths';
+    import { asset, resolve } from '$app/paths';
     import { onMount } from 'svelte';
-    import { api, type components } from '$lib/api';
-    import { TextField } from '$lib/components';
-    import yaml from 'js-yaml';
+    import { api, type components } from '#lib/api/index.ts';
+    import { TextField } from '#lib/components/index.ts';
+    import * as yaml from 'js-yaml';
 
     type AdminEventResponse = components['schemas']['AdminEventResponse'];
 
@@ -43,10 +43,10 @@
 
     async function loadEventConfigs() {
         try {
-            const resp = await fetch(`${base}/events.yaml`);
+            const resp = await fetch(asset('events.yaml'));
             if (resp.ok) {
                 const text = await resp.text();
-                eventConfigs = (yaml.load(text) as Record<string, EventConfig>) ?? {};
+                eventConfigs = yaml.load(text) as Record<string, EventConfig> ?? {};
             }
         } catch {
             // Event configs are optional — logos just won't show
@@ -57,7 +57,7 @@
         const config = eventConfigs[slug];
         if (!config?.logo) return null;
         // Logos are in /admin/logos/ (copied from frontend)
-        return `${base}${config.logo}`;
+        return asset(config.logo.slice(1) as Parameters<typeof asset>[0]);
     }
 
     function getPinnedCount(event: AdminEventResponse): number {
@@ -82,7 +82,7 @@
             <div class="space-y-3">
                 {#each filteredEvents as event}
                     <a
-                        href="{base}/events/{event.slug}"
+                        href="{resolve('')}/events/{event.slug}"
                         class="block rounded-lg border border-ds-border bg-ds-surface2 p-3 shadow-[var(--color-ds-shadow)] hover:border-ds-text-secondary transition-colors"
                     >
                         <div class="flex items-start justify-between gap-4">
